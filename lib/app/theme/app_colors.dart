@@ -9,6 +9,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.fat,
     required this.fiber,
     required this.water,
+    required this.steps,
     required this.success,
     required this.warning,
     required this.incomplete,
@@ -21,6 +22,7 @@ class AppColors extends ThemeExtension<AppColors> {
     fat: Color(0xFFF9A825),
     fiber: Color(0xFF2E7D32),
     water: Color(0xFF0277BD),
+    steps: Color(0xFF6A1B9A),
     success: Color(0xFF2E7D32),
     warning: Color(0xFFEF6C00),
     incomplete: Color(0xFF757575),
@@ -33,6 +35,7 @@ class AppColors extends ThemeExtension<AppColors> {
     fat: Color(0xFFFFE082),
     fiber: Color(0xFFA5D6A7),
     water: Color(0xFF81D4FA),
+    steps: Color(0xFFCE93D8),
     success: Color(0xFFA5D6A7),
     warning: Color(0xFFFFCC80),
     incomplete: Color(0xFFBDBDBD),
@@ -44,6 +47,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color fat;
   final Color fiber;
   final Color water;
+  final Color steps;
   final Color success;
   final Color warning;
   final Color incomplete;
@@ -59,6 +63,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? fat,
     Color? fiber,
     Color? water,
+    Color? steps,
     Color? success,
     Color? warning,
     Color? incomplete,
@@ -70,6 +75,7 @@ class AppColors extends ThemeExtension<AppColors> {
       fat: fat ?? this.fat,
       fiber: fiber ?? this.fiber,
       water: water ?? this.water,
+      steps: steps ?? this.steps,
       success: success ?? this.success,
       warning: warning ?? this.warning,
       incomplete: incomplete ?? this.incomplete,
@@ -86,6 +92,7 @@ class AppColors extends ThemeExtension<AppColors> {
       fat: Color.lerp(fat, other.fat, t)!,
       fiber: Color.lerp(fiber, other.fiber, t)!,
       water: Color.lerp(water, other.water, t)!,
+      steps: Color.lerp(steps, other.steps, t)!,
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       incomplete: Color.lerp(incomplete, other.incomplete, t)!,

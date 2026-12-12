@@ -9,6 +9,7 @@ import '../../data/repositories/goal_repository.dart';
 import '../../data/repositories/health_repositories.dart';
 import '../../data/repositories/meal_plan_repository.dart';
 import '../../data/repositories/statistics_repository.dart';
+import '../../data/repositories/steps_repository.dart';
 import '../../data/repositories/water_repository.dart';
 import '../../data/repositories/weight_repository.dart';
 import '../body/units_controller.dart';
@@ -16,6 +17,8 @@ import '../dashboard/dashboard_controller.dart';
 import '../food_diary/food_diary_controller.dart';
 import '../settings/settings_controller.dart';
 import '../statistics/statistics_controller.dart';
+import '../steps/steps_bindings.dart';
+import '../steps/steps_controller.dart';
 import 'home_controller.dart';
 
 class HomeBinding extends Bindings {
@@ -40,9 +43,11 @@ class HomeBinding extends Bindings {
       () => StatisticsController(
         statistics: Get.find<StatisticsRepository>(),
         goals: Get.find<GoalRepository>(),
+        steps: Get.find<StepsRepository>(),
         notifier: Get.find<DataChangeNotifier>(),
       ),
     );
+    Get.lazyPut<StepsController>(StepsBinding.createController);
     Get.lazyPut<FoodDiaryController>(
       () => FoodDiaryController(
         entries: Get.find<FoodEntryRepository>(),

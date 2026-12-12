@@ -11,4 +11,18 @@
     <string name="widget_fat">Fat</string>
     <string name="widget_empty">—</string>
     <string name="widget_open_app">Open the app to update today</string>
+    <string name="steps_widget_name">Steps</string>
+    <string name="steps_widget_description">Today\'s steps and your daily step goal</string>
+    <string name="steps_title">Steps</string>
+    <string name="steps_unit">steps</string>
+    <string name="steps_goal">Goal</string>
+    <string name="steps_off">Step counter is off</string>
+    <string name="steps_reached">Daily goal reached!</string>
+    <string name="steps_channel_name">Step counter</string>
+    <string name="steps_channel_description">Live step count while the step counter notification is on</string>
+    <string name="steps_notification_title">Step counter</string>
+    <string name="steps_notification_body">Keep moving, every step counts!</string>
+    <string name="steps_congrats_title">Goal reached! 🎉</string>
+    <string name="steps_goal_channel_name">Step goal reached</string>
+    <string name="steps_goal_channel_description">A message when you reach your daily step goal</string>
 </resources>

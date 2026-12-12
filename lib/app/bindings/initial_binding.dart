@@ -13,6 +13,7 @@ import '../../modules/reminders/reminder_navigation.dart';
 import '../../data/repositories/measurement_repository.dart';
 import '../../data/repositories/shopping_repository.dart';
 import '../../data/repositories/statistics_repository.dart';
+import '../../data/repositories/steps_repository.dart';
 import '../../data/repositories/water_repository.dart';
 import '../../data/repositories/weight_repository.dart';
 import '../core/database/app_database.dart';
@@ -26,6 +27,8 @@ import '../core/services/maintenance_service.dart';
 import '../core/services/notification_scheduler.dart';
 import '../core/services/reminder_service.dart';
 import '../core/services/settings_service.dart';
+import '../core/services/steps_gateway.dart';
+import '../core/services/steps_service.dart';
 
 class InitialBinding extends Bindings {
   InitialBinding({
@@ -35,9 +38,11 @@ class InitialBinding extends Bindings {
     NotificationScheduler? scheduler,
     FileTransferGateway? transfers,
     HomeWidgetGateway? homeWidgets,
+    StepsGateway? steps,
   })  : scheduler = scheduler ?? LocalNotificationScheduler(),
         transfers = transfers ?? DeviceFileTransferGateway(),
-        homeWidgets = homeWidgets ?? DeviceHomeWidgetGateway();
+        homeWidgets = homeWidgets ?? DeviceHomeWidgetGateway(),
+        steps = steps ?? DeviceStepsGateway();
 
   final AppDatabase database;
   final SettingsService settings;
@@ -45,6 +50,7 @@ class InitialBinding extends Bindings {
   final NotificationScheduler scheduler;
   final FileTransferGateway transfers;
   final HomeWidgetGateway homeWidgets;
+  final StepsGateway steps;
 
   @override
   void dependencies() {
@@ -60,6 +66,21 @@ class InitialBinding extends Bindings {
     registerReminderService(scheduler);
     registerTransferServices(transfers);
     registerHomeWidgetService(homeWidgets);
+    registerStepsService(steps);
+  }
+
+  static void registerStepsService(StepsGateway gateway, {DateTime Function()? clock}) {
+    Get.put<StepsGateway>(gateway, permanent: true);
+    Get.lazyPut<StepsService>(
+      () => StepsService(
+        repository: Get.find<StepsRepository>(),
+        gateway: Get.find<StepsGateway>(),
+        settingsService: Get.find<SettingsService>(),
+        notifier: Get.find<DataChangeNotifier>(),
+        clock: clock,
+      ),
+      fenix: true,
+    );
   }
 
   static void registerHomeWidgetService(HomeWidgetGateway gateway, {DateTime Function()? clock}) {
@@ -117,6 +138,7 @@ class InitialBinding extends Bindings {
     Get.lazyPut<FoodTemplateRepository>(() => FoodTemplateRepository(database(), notifier()), fenix: true);
     Get.lazyPut<GoalRepository>(() => GoalRepository(database(), notifier()), fenix: true);
     Get.lazyPut<WaterRepository>(() => WaterRepository(database(), notifier()), fenix: true);
+    Get.lazyPut<StepsRepository>(() => StepsRepository(database(), notifier()), fenix: true);
     Get.lazyPut<MealPlanRepository>(() => MealPlanRepository(database(), notifier()), fenix: true);
     Get.lazyPut<WeightRepository>(() => WeightRepository(database(), notifier()), fenix: true);
     Get.lazyPut<ProfileRepository>(() => ProfileRepository(database(), notifier()), fenix: true);

@@ -10,13 +10,16 @@ import '../../app/core/utils/day_key.dart';
 import '../../app/routes/app_routes.dart';
 import '../../data/local/data_change_notifier.dart';
 import '../../data/models/statistics.dart';
+import '../../data/models/steps.dart';
 import '../../data/repositories/goal_repository.dart';
 import '../../data/repositories/statistics_repository.dart';
+import '../../data/repositories/steps_repository.dart';
 
 class StatisticsController extends GetxController with WidgetsBindingObserver {
   StatisticsController({
     required this._statistics,
     required this._goals,
+    required this._steps,
     required this._notifier,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -26,12 +29,14 @@ class StatisticsController extends GetxController with WidgetsBindingObserver {
   static const String compareId = 'compare';
   static const String breakdownId = 'breakdown';
   static const String streakId = 'streak';
-  static const List<String> dataIds = [summaryId, compareId, breakdownId, streakId];
+  static const String stepsId = 'steps';
+  static const List<String> dataIds = [summaryId, compareId, breakdownId, streakId, stepsId];
   static const List<ChartRange> ranges = [ChartRange.week, ChartRange.month, ChartRange.quarter];
   static const int topFoodsLimit = 5;
 
   final StatisticsRepository _statistics;
   final GoalRepository _goals;
+  final StepsRepository _steps;
   final DataChangeNotifier _notifier;
   final DateTime Function() _clock;
 
@@ -43,6 +48,9 @@ class StatisticsController extends GetxController with WidgetsBindingObserver {
   MealBreakdownSummary meals = const MealBreakdownSummary([]);
   List<TopFood> topFoods = const [];
   StreakSummary streak = StreakSummary.none;
+  StepsStats steps = StepsStats.empty;
+  int previousStepsTotal = 0;
+  bool stepsEnabled = false;
   StreamSubscription<DataChange>? _subscription;
   int _generation = 0;
 
@@ -55,7 +63,9 @@ class StatisticsController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     _subscription = _notifier.changes.listen((change) {
-      if (change == DataChange.entries || change == DataChange.goals) unawaited(load(showLoading: false));
+      if (change == DataChange.entries || change == DataChange.goals || change == DataChange.steps) {
+        unawaited(load(showLoading: false));
+      }
     });
     unawaited(load());
   }
@@ -75,12 +85,14 @@ class StatisticsController extends GetxController with WidgetsBindingObserver {
     final periodRange = currentRange;
     final previousRange = periodRange.previousEquivalent();
     try {
-      final (days, goals, breakdown, top, tracked) = await (
+      final (days, goals, breakdown, top, tracked, stepDays, stepSettings) = await (
         _statistics.dailyNutrition(previousRange.startDayKey, periodRange.endDayKey),
         _goals.history(),
         _statistics.mealBreakdown(periodRange.startDayKey, periodRange.endDayKey),
         _statistics.topFoods(periodRange.startDayKey, periodRange.endDayKey, limit: topFoodsLimit),
         _statistics.trackedDays(upTo: today),
+        _steps.dailyTotals(previousRange.startDayKey, periodRange.endDayKey),
+        _steps.settings(),
       ).wait;
       if (generation != _generation) return;
       final currentStats = PeriodStats.calculate(range: periodRange, days: days, goals: goals);
@@ -92,6 +104,17 @@ class StatisticsController extends GetxController with WidgetsBindingObserver {
       meals = breakdown;
       topFoods = top;
       streak = StreakCalculator.compute(tracked, today: today);
+      stepsEnabled = stepSettings.enabled;
+      steps = StepsStats(
+        totals: [for (final day in stepDays) if (day.dayKey >= periodRange.startDayKey) day],
+        rangeDays: range.days,
+        goal: stepSettings.goal,
+      );
+      previousStepsTotal = StepsStats(
+        totals: [for (final day in stepDays) if (day.dayKey < periodRange.startDayKey) day],
+        rangeDays: range.days,
+        goal: stepSettings.goal,
+      ).total;
       errorKey = null;
     } catch (error, stackTrace) {
       AppLogger.error(source: 'StatisticsController', function: 'load', error: error, stackTrace: stackTrace);

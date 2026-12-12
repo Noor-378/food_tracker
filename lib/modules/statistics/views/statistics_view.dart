@@ -13,6 +13,7 @@ import 'widgets/range_bar.dart';
 import 'widgets/statistics_calories_card.dart';
 import 'widgets/statistics_macros_card.dart';
 import 'widgets/statistics_meals_card.dart';
+import 'widgets/statistics_steps_card.dart';
 import 'widgets/statistics_summary_card.dart';
 import 'widgets/streak_card.dart';
 import 'widgets/top_foods_card.dart';
@@ -55,6 +56,7 @@ class StatisticsView extends StatelessWidget {
             StatisticsCaloriesCard(),
             StatisticsMacrosCard(),
             CompareCard(),
+            StatisticsStepsCard(),
             StatisticsMealsCard(),
             TopFoodsCard(),
             StreakCard(),

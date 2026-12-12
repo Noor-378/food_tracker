@@ -65,6 +65,7 @@ void main() {
           StatisticsController(
             statistics: statistics ?? environment.statistics,
             goals: environment.goals,
+            steps: environment.steps,
             notifier: environment.notifier,
             clock: () => testNow,
           ),

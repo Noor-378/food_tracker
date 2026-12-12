@@ -11,4 +11,18 @@
     <string name="widget_fat">الدهون</string>
     <string name="widget_empty">—</string>
     <string name="widget_open_app">افتح التطبيق لتحديث بيانات اليوم</string>
+    <string name="steps_widget_name">الخطوات</string>
+    <string name="steps_widget_description">خطوات اليوم وهدفك اليومي</string>
+    <string name="steps_title">الخطوات</string>
+    <string name="steps_unit">خطوة</string>
+    <string name="steps_goal">الهدف</string>
+    <string name="steps_off">عداد الخطوات متوقف</string>
+    <string name="steps_reached">تم تحقيق الهدف اليومي!</string>
+    <string name="steps_channel_name">عداد الخطوات</string>
+    <string name="steps_channel_description">عدد الخطوات المباشر أثناء تشغيل إشعار عداد الخطوات</string>
+    <string name="steps_notification_title">عداد الخطوات</string>
+    <string name="steps_notification_body">استمر في الحركة، كل خطوة تُحتسب!</string>
+    <string name="steps_congrats_title">تم تحقيق الهدف! 🎉</string>
+    <string name="steps_goal_channel_name">تحقيق هدف الخطوات</string>
+    <string name="steps_goal_channel_description">رسالة عند تحقيق هدف الخطوات اليومي</string>
 </resources>

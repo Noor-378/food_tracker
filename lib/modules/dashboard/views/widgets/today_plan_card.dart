@@ -18,7 +18,7 @@ class TodayPlanCard extends StatelessWidget {
         return SectionCard(
           key: const ValueKey('dashboard_plan'),
           title: 'dashboard_plan'.tr,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          // padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           trailing: TextButton(
             key: const ValueKey('dashboard_open_planner'),
             onPressed: controller.openPlanner,

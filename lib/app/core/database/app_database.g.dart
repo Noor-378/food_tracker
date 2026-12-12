@@ -5267,6 +5267,255 @@ class WaterLogsCompanion extends UpdateCompanion<WaterLogRow> {
   }
 }
 
+class $DailyStepsTable extends DailySteps
+    with TableInfo<$DailyStepsTable, DailyStepsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyStepsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<int> dayKey = GeneratedColumn<int>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stepsMeta = const VerificationMeta('steps');
+  @override
+  late final GeneratedColumn<int> steps = GeneratedColumn<int>(
+    'steps',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(steps).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [dayKey, steps, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_steps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyStepsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    }
+    if (data.containsKey('steps')) {
+      context.handle(
+        _stepsMeta,
+        steps.isAcceptableOrUnknown(data['steps']!, _stepsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepsMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {dayKey};
+  @override
+  DailyStepsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyStepsRow(
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_key'],
+      )!,
+      steps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}steps'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyStepsTable createAlias(String alias) {
+    return $DailyStepsTable(attachedDatabase, alias);
+  }
+}
+
+class DailyStepsRow extends DataClass implements Insertable<DailyStepsRow> {
+  final int dayKey;
+  final int steps;
+  final int updatedAt;
+  const DailyStepsRow({
+    required this.dayKey,
+    required this.steps,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day_key'] = Variable<int>(dayKey);
+    map['steps'] = Variable<int>(steps);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  DailyStepsCompanion toCompanion(bool nullToAbsent) {
+    return DailyStepsCompanion(
+      dayKey: Value(dayKey),
+      steps: Value(steps),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DailyStepsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyStepsRow(
+      dayKey: serializer.fromJson<int>(json['dayKey']),
+      steps: serializer.fromJson<int>(json['steps']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'dayKey': serializer.toJson<int>(dayKey),
+      'steps': serializer.toJson<int>(steps),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  DailyStepsRow copyWith({int? dayKey, int? steps, int? updatedAt}) =>
+      DailyStepsRow(
+        dayKey: dayKey ?? this.dayKey,
+        steps: steps ?? this.steps,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  DailyStepsRow copyWithCompanion(DailyStepsCompanion data) {
+    return DailyStepsRow(
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      steps: data.steps.present ? data.steps.value : this.steps,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyStepsRow(')
+          ..write('dayKey: $dayKey, ')
+          ..write('steps: $steps, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(dayKey, steps, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyStepsRow &&
+          other.dayKey == this.dayKey &&
+          other.steps == this.steps &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DailyStepsCompanion extends UpdateCompanion<DailyStepsRow> {
+  final Value<int> dayKey;
+  final Value<int> steps;
+  final Value<int> updatedAt;
+  const DailyStepsCompanion({
+    this.dayKey = const Value.absent(),
+    this.steps = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  DailyStepsCompanion.insert({
+    this.dayKey = const Value.absent(),
+    required int steps,
+    required int updatedAt,
+  }) : steps = Value(steps),
+       updatedAt = Value(updatedAt);
+  static Insertable<DailyStepsRow> custom({
+    Expression<int>? dayKey,
+    Expression<int>? steps,
+    Expression<int>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (dayKey != null) 'day_key': dayKey,
+      if (steps != null) 'steps': steps,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  DailyStepsCompanion copyWith({
+    Value<int>? dayKey,
+    Value<int>? steps,
+    Value<int>? updatedAt,
+  }) {
+    return DailyStepsCompanion(
+      dayKey: dayKey ?? this.dayKey,
+      steps: steps ?? this.steps,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (dayKey.present) {
+      map['day_key'] = Variable<int>(dayKey.value);
+    }
+    if (steps.present) {
+      map['steps'] = Variable<int>(steps.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyStepsCompanion(')
+          ..write('dayKey: $dayKey, ')
+          ..write('steps: $steps, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $WeightLogsTable extends WeightLogs
     with TableInfo<$WeightLogsTable, WeightLogRow> {
   @override
@@ -11804,6 +12053,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DailyNutritionGoalsTable dailyNutritionGoals =
       $DailyNutritionGoalsTable(this);
   late final $WaterLogsTable waterLogs = $WaterLogsTable(this);
+  late final $DailyStepsTable dailySteps = $DailyStepsTable(this);
   late final $WeightLogsTable weightLogs = $WeightLogsTable(this);
   late final $BodyMeasurementsTable bodyMeasurements = $BodyMeasurementsTable(
     this,
@@ -11909,6 +12159,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     foodEntries,
     dailyNutritionGoals,
     waterLogs,
+    dailySteps,
     weightLogs,
     bodyMeasurements,
     userNutritionProfile,
@@ -15580,6 +15831,171 @@ typedef $$WaterLogsTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $WaterLogsTable, WaterLogRow>,
       ),
       WaterLogRow,
+      PrefetchHooks Function()
+    >;
+typedef $$DailyStepsTableCreateCompanionBuilder =
+    DailyStepsCompanion Function({
+      Value<int> dayKey,
+      required int steps,
+      required int updatedAt,
+    });
+typedef $$DailyStepsTableUpdateCompanionBuilder =
+    DailyStepsCompanion Function({
+      Value<int> dayKey,
+      Value<int> steps,
+      Value<int> updatedAt,
+    });
+
+class $$DailyStepsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyStepsTable> {
+  $$DailyStepsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get steps => $composableBuilder(
+    column: $table.steps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyStepsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyStepsTable> {
+  $$DailyStepsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get steps => $composableBuilder(
+    column: $table.steps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyStepsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyStepsTable> {
+  $$DailyStepsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<int> get steps =>
+      $composableBuilder(column: $table.steps, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DailyStepsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyStepsTable,
+          DailyStepsRow,
+          $$DailyStepsTableFilterComposer,
+          $$DailyStepsTableOrderingComposer,
+          $$DailyStepsTableAnnotationComposer,
+          $$DailyStepsTableCreateCompanionBuilder,
+          $$DailyStepsTableUpdateCompanionBuilder,
+          (
+            DailyStepsRow,
+            BaseReferences<_$AppDatabase, $DailyStepsTable, DailyStepsRow>,
+          ),
+          DailyStepsRow,
+          PrefetchHooks Function()
+        > {
+  $$DailyStepsTableTableManager(_$AppDatabase db, $DailyStepsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyStepsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyStepsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyStepsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> dayKey = const Value.absent(),
+                Value<int> steps = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+              }) => DailyStepsCompanion(
+                dayKey: dayKey,
+                steps: steps,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> dayKey = const Value.absent(),
+                required int steps,
+                required int updatedAt,
+              }) => DailyStepsCompanion.insert(
+                dayKey: dayKey,
+                steps: steps,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyStepsTable, DailyStepsRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DailyStepsTable,
+                    DailyStepsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyStepsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyStepsTable,
+      DailyStepsRow,
+      $$DailyStepsTableFilterComposer,
+      $$DailyStepsTableOrderingComposer,
+      $$DailyStepsTableAnnotationComposer,
+      $$DailyStepsTableCreateCompanionBuilder,
+      $$DailyStepsTableUpdateCompanionBuilder,
+      (
+        DailyStepsRow,
+        BaseReferences<_$AppDatabase, $DailyStepsTable, DailyStepsRow>,
+      ),
+      DailyStepsRow,
       PrefetchHooks Function()
     >;
 typedef $$WeightLogsTableCreateCompanionBuilder =
@@ -19616,6 +20032,8 @@ class $AppDatabaseManager {
       $$DailyNutritionGoalsTableTableManager(_db, _db.dailyNutritionGoals);
   $$WaterLogsTableTableManager get waterLogs =>
       $$WaterLogsTableTableManager(_db, _db.waterLogs);
+  $$DailyStepsTableTableManager get dailySteps =>
+      $$DailyStepsTableTableManager(_db, _db.dailySteps);
   $$WeightLogsTableTableManager get weightLogs =>
       $$WeightLogsTableTableManager(_db, _db.weightLogs);
   $$BodyMeasurementsTableTableManager get bodyMeasurements =>

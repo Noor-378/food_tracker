@@ -30,6 +30,8 @@ import '../../modules/shopping/views/shopping_list_view.dart';
 import '../../modules/shopping/views/shopping_lists_view.dart';
 import '../../modules/statistics/statistics_bindings.dart';
 import '../../modules/statistics/views/calendar_view.dart';
+import '../../modules/steps/steps_bindings.dart';
+import '../../modules/steps/views/steps_view.dart';
 import '../../modules/templates/templates_binding.dart';
 import '../../modules/templates/views/templates_view.dart';
 import 'app_routes.dart';
@@ -48,6 +50,7 @@ abstract final class AppPages {
     GetPage<dynamic>(name: AppRoutes.planner, page: () => const MealPlannerView(), binding: MealPlannerBinding()),
     GetPage<dynamic>(name: AppRoutes.planItem, page: () => const PlanItemView(), binding: PlanItemBinding()),
     GetPage<dynamic>(name: AppRoutes.water, page: () => const WaterView(), binding: WaterBinding()),
+    GetPage<dynamic>(name: AppRoutes.steps, page: () => const StepsView(), binding: StepsBinding()),
     GetPage<dynamic>(name: AppRoutes.weight, page: () => const WeightView(), binding: WeightBinding()),
     GetPage<dynamic>(name: AppRoutes.measurements, page: () => const MeasurementsView(), binding: MeasurementsBinding()),
     GetPage<dynamic>(

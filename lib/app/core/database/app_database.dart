@@ -18,6 +18,7 @@ part 'app_database.g.dart';
     FoodEntries,
     DailyNutritionGoals,
     WaterLogs,
+    DailySteps,
     WeightLogs,
     BodyMeasurements,
     UserNutritionProfile,
@@ -44,7 +45,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -52,7 +53,9 @@ class AppDatabase extends _$AppDatabase {
           await migrator.createAll();
           await seedDefaultCategories();
         },
-        onUpgrade: (migrator, from, to) async {},
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) await migrator.createTable(dailySteps);
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },

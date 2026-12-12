@@ -104,6 +104,8 @@ class SettingsController extends GetxController {
 
   void openWater() => Get.toNamed(AppRoutes.water);
 
+  void openSteps() => Get.toNamed(AppRoutes.steps);
+
   void openWeight() => Get.toNamed(AppRoutes.weight);
 
   void openMeasurements() => Get.toNamed(AppRoutes.measurements);

@@ -30,7 +30,7 @@ class MealsCard extends StatelessWidget {
         return SectionCard(
           key: const ValueKey('dashboard_meals'),
           title: 'dashboard_meals'.tr,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          // padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Column(
             children: [
               for (final meal in controller.meals)

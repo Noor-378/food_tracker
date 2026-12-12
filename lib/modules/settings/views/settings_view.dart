@@ -83,6 +83,14 @@ class SettingsView extends StatelessWidget {
                   onTap: controller.openWater,
                 ),
                 ListTile(
+                  key: const ValueKey('settings_steps'),
+                  leading: const Icon(Icons.directions_walk),
+                  title: Text('steps_title'.tr),
+                  subtitle: Text('steps_subtitle'.tr),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: controller.openSteps,
+                ),
+                ListTile(
                   key: const ValueKey('settings_weight'),
                   leading: const Icon(Icons.monitor_weight_outlined),
                   title: Text('weight_title'.tr),

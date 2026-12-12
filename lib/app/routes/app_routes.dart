@@ -9,6 +9,7 @@ abstract final class AppRoutes {
   static const String planner = '/planner';
   static const String planItem = '/planner/item';
   static const String water = '/water';
+  static const String steps = '/steps';
   static const String weight = '/weight';
   static const String measurements = '/measurements';
   static const String measurementHistory = '/measurements/history';

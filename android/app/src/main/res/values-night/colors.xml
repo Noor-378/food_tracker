@@ -10,4 +10,6 @@
     <color name="widget_carbs">#90CAF9</color>
     <color name="widget_fat">#FFE082</color>
     <color name="widget_warning">#FFCC80</color>
+    <color name="widget_steps">#CE93D8</color>
+    <color name="widget_success">#A5D6A7</color>
 </resources>

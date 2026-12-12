@@ -12,6 +12,16 @@ class WaterLogs extends Table with TimestampColumns {
   IntColumn get dayKey => integer()();
 }
 
+@DataClassName('DailyStepsRow')
+class DailySteps extends Table {
+  IntColumn get dayKey => integer()();
+  IntColumn get steps => integer().check(steps.isBiggerOrEqualValue(0))();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {dayKey};
+}
+
 @DataClassName('WeightLogRow')
 @TableIndex(name: 'idx_weight_logs_day', columns: {#dayKey})
 class WeightLogs extends Table with TimestampColumns {

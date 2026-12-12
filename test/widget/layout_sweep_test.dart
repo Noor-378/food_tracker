@@ -121,6 +121,7 @@ void main() {
       (AppRoutes.planner, null),
       (AppRoutes.planItem, PlanItemArgs.create(dayKey: today, mealType: MealType.lunch)),
       (AppRoutes.water, null),
+      (AppRoutes.steps, null),
       (AppRoutes.weight, null),
       (AppRoutes.measurements, null),
       (AppRoutes.measurementHistory, const MeasurementSeries(MeasurementType.leftThigh)),

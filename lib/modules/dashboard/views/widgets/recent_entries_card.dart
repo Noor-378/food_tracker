@@ -28,7 +28,7 @@ class RecentEntriesCard extends StatelessWidget {
                   onPressed: controller.openDiary,
                   child: Text('dashboard_see_all'.tr),
                 ),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          // padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: recent.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),

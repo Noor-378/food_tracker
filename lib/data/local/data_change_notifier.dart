@@ -1,6 +1,6 @@
 import 'dart:async';
 
-enum DataChange { entries, templates, categories, goals, water, settings, mealPlans, weight, measurements, journal, fasting, shopping, reminders }
+enum DataChange { entries, templates, categories, goals, water, settings, mealPlans, weight, measurements, journal, fasting, shopping, reminders, steps }
 
 class DataChangeNotifier {
   final StreamController<DataChange> _controller = StreamController<DataChange>.broadcast();

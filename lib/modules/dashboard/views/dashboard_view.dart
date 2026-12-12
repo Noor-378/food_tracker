@@ -9,6 +9,7 @@ import 'widgets/fasting_card.dart';
 import 'widgets/meals_card.dart';
 import 'widgets/nutrition_section.dart';
 import 'widgets/recent_entries_card.dart';
+import 'widgets/steps_card.dart';
 import 'widgets/today_plan_card.dart';
 import 'widgets/water_card.dart';
 import 'widgets/weight_card.dart';
@@ -54,6 +55,7 @@ class DashboardView extends StatelessWidget {
             SizedBox(height: AppSpacing.lg),
             WaterCard(),
             SizedBox(height: AppSpacing.lg),
+            StepsCard(),
             TodayPlanCard(),
             SizedBox(height: AppSpacing.lg),
             WeightCard(),

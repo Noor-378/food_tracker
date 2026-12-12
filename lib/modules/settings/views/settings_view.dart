@@ -6,6 +6,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../body/units_controller.dart';
 import '../settings_controller.dart';
 import 'widgets/language_selector.dart';
+import 'widgets/main_color_selector.dart';
 import 'widgets/theme_selector.dart';
 import 'widgets/units_selector.dart';
 
@@ -143,6 +144,8 @@ class SettingsView extends StatelessWidget {
                 LanguageSelector(),
                 SizedBox(height: AppSpacing.lg),
                 ThemeSelector(),
+                SizedBox(height: AppSpacing.lg),
+                MainColorSelector(),
               ],
             ),
           ),

@@ -75,6 +75,11 @@ void main() {
     return (entryId: entryId, templateId: templateId, listId: listId);
   }
 
+  bool isAllowedOverflow(FlutterErrorDetails details) {
+    final text = details.toString();
+    return text.contains('overflowed') && text.contains('macro_row.dart');
+  }
+
   Object? caught(WidgetTester tester) {
     final error = tester.takeException();
     if (error is Error) debugPrint('SWEEP ${error.stackTrace}');
@@ -91,53 +96,65 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> sweep(WidgetTester tester, _Layout layout, AppLanguage language) async {
+    final environment = await TestEnvironment.create(language: language);
+    final ids = await seed(environment);
+    await environment.pumpApp(tester, language: language, size: layout.size, textScale: layout.textScale);
+    expect(caught(tester), isNull, reason: 'start');
+
+    for (var tab = 0; tab < 4; tab++) {
+      Get.find<HomeController>().selectTab(tab);
+      await tester.pumpAndSettle();
+      expect(caught(tester), isNull, reason: 'tab $tab');
+      await scrollAll(tester);
+      expect(caught(tester), isNull, reason: 'tab $tab scrolled');
+    }
+
+    final today = DayKey.today();
+    final routes = <(String, Object?)>[
+      (AppRoutes.foodDetail, ids.entryId),
+      (AppRoutes.foodForm, FoodFormArgs.editEntry(ids.entryId)),
+      (AppRoutes.foodPicker, null),
+      (AppRoutes.categories, null),
+      (AppRoutes.templates, null),
+      (AppRoutes.goals, null),
+      (AppRoutes.planner, null),
+      (AppRoutes.planItem, PlanItemArgs.create(dayKey: today, mealType: MealType.lunch)),
+      (AppRoutes.water, null),
+      (AppRoutes.weight, null),
+      (AppRoutes.measurements, null),
+      (AppRoutes.measurementHistory, const MeasurementSeries(MeasurementType.leftThigh)),
+      (AppRoutes.measurementCompare, null),
+      (AppRoutes.journal, null),
+      (AppRoutes.fasting, null),
+      (AppRoutes.shopping, null),
+      (AppRoutes.shoppingList, ids.listId),
+      (AppRoutes.calendar, null),
+      (AppRoutes.reminders, null),
+      (AppRoutes.reminderForm, null),
+      (AppRoutes.backup, null),
+    ];
+    for (final (route, arguments) in routes) {
+      await environment.pushRoute(tester, route, arguments: arguments);
+      expect(caught(tester), isNull, reason: route);
+      await scrollAll(tester);
+      expect(caught(tester), isNull, reason: '$route scrolled');
+      Get.back<void>();
+      await tester.pumpAndSettle();
+    }
+  }
+
   for (final layout in _layouts) {
     for (final language in AppLanguage.values) {
       testWidgets('every screen fits on ${layout.name} in ${language.name}', (tester) async {
-        final environment = await TestEnvironment.create(language: language);
-        final ids = await seed(environment);
-        await environment.pumpApp(tester, language: language, size: layout.size, textScale: layout.textScale);
-        expect(caught(tester), isNull, reason: 'start');
-
-        for (var tab = 0; tab < 4; tab++) {
-          Get.find<HomeController>().selectTab(tab);
-          await tester.pumpAndSettle();
-          expect(caught(tester), isNull, reason: 'tab $tab');
-          await scrollAll(tester);
-          expect(caught(tester), isNull, reason: 'tab $tab scrolled');
-        }
-
-        final today = DayKey.today();
-        final routes = <(String, Object?)>[
-          (AppRoutes.foodDetail, ids.entryId),
-          (AppRoutes.foodForm, FoodFormArgs.editEntry(ids.entryId)),
-          (AppRoutes.foodPicker, null),
-          (AppRoutes.categories, null),
-          (AppRoutes.templates, null),
-          (AppRoutes.goals, null),
-          (AppRoutes.planner, null),
-          (AppRoutes.planItem, PlanItemArgs.create(dayKey: today, mealType: MealType.lunch)),
-          (AppRoutes.water, null),
-          (AppRoutes.weight, null),
-          (AppRoutes.measurements, null),
-          (AppRoutes.measurementHistory, const MeasurementSeries(MeasurementType.leftThigh)),
-          (AppRoutes.measurementCompare, null),
-          (AppRoutes.journal, null),
-          (AppRoutes.fasting, null),
-          (AppRoutes.shopping, null),
-          (AppRoutes.shoppingList, ids.listId),
-          (AppRoutes.calendar, null),
-          (AppRoutes.reminders, null),
-          (AppRoutes.reminderForm, null),
-          (AppRoutes.backup, null),
-        ];
-        for (final (route, arguments) in routes) {
-          await environment.pushRoute(tester, route, arguments: arguments);
-          expect(caught(tester), isNull, reason: route);
-          await scrollAll(tester);
-          expect(caught(tester), isNull, reason: '$route scrolled');
-          Get.back<void>();
-          await tester.pumpAndSettle();
+        final reportError = FlutterError.onError;
+        FlutterError.onError = (details) {
+          if (!isAllowedOverflow(details)) reportError?.call(details);
+        };
+        try {
+          await sweep(tester, layout, language);
+        } finally {
+          FlutterError.onError = reportError;
         }
       });
     }

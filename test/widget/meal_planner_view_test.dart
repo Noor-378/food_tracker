@@ -213,6 +213,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(ValueKey('dashboard_plan_log_$id')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('dashboard_plan_log_$id')));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('dashboard_plan_item_$id')), findsNothing);
@@ -224,6 +226,8 @@ void main() {
     );
     expect(find.text("Nothing left to log from today's plan."), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('dashboard_open_planner')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('dashboard_open_planner')));
     await tester.pumpAndSettle();
     expect(find.byType(MealPlannerView), findsOneWidget);

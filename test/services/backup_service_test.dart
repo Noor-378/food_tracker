@@ -129,6 +129,7 @@ void main() {
     expect(jsonDecode(utf8.decode(entries['prefs.json']!)), {
       SettingsService.languageKey: 'ar',
       SettingsService.themeModeKey: 'dark',
+      SettingsService.mainColorKey: 'FF2E7D32',
     });
     expect(Directory(p.join(environment.transferDirectory.path, 'snapshot')).existsSync(), isFalse);
   });

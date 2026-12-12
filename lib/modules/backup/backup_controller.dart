@@ -70,6 +70,8 @@ class BackupController extends GetxController {
     if (languageCode != null) await settings.changeLanguage(AppLanguage.fromCode(languageCode));
     final themeMode = ThemeMode.values.firstWhereOrNull((mode) => mode.name == preferences[SettingsService.themeModeKey]);
     if (themeMode != null) await settings.changeThemeMode(themeMode);
+    final mainColor = SettingsService.decodeColor(preferences[SettingsService.mainColorKey]);
+    if (mainColor != null) await settings.changeMainColor(mainColor);
   }
 
   void setDataset(ExportDataset value) {

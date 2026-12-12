@@ -8,33 +8,69 @@ import '../../app/core/widgets/app_feedback.dart';
 import '../../app/localization/app_language.dart';
 import '../../app/localization/locale_applier.dart';
 import '../../app/routes/app_routes.dart';
+import '../../app/theme/app_theme.dart';
 
 typedef LocaleApplier = Future<void> Function(Locale locale);
 typedef ThemeModeApplier = void Function(ThemeMode mode);
+typedef MainColorApplier = void Function(Color color);
+
+void applyAppMainColor(Color color) {
+  Get.rootController
+    ..theme = AppTheme.lightFor(color)
+    ..darkTheme = AppTheme.darkFor(color)
+    ..update();
+}
 
 class SettingsController extends GetxController {
   SettingsController(
     this._settings, {
     LocaleApplier? applyLocale,
     ThemeModeApplier? applyThemeMode,
+    MainColorApplier? applyMainColor,
   })  : _applyLocale = applyLocale ?? applyAppLocale,
-        _applyThemeMode = applyThemeMode ?? Get.changeThemeMode;
+        _applyThemeMode = applyThemeMode ?? Get.changeThemeMode,
+        _applyMainColor = applyMainColor ?? applyAppMainColor;
 
   static const String languageId = 'language';
   static const String themeId = 'theme';
+  static const String mainColorId = 'main_color';
 
   final SettingsService _settings;
   final LocaleApplier _applyLocale;
   final ThemeModeApplier _applyThemeMode;
+  final MainColorApplier _applyMainColor;
 
   late AppLanguage language;
   late ThemeMode themeMode;
+  late Color mainColor;
+
+  bool get isCustomMainColor => !AppTheme.isPreset(mainColor);
 
   @override
   void onInit() {
     super.onInit();
     language = _settings.language;
     themeMode = _settings.themeMode;
+    mainColor = _settings.mainColor;
+  }
+
+  Future<void> changeMainColor(Color newColor) async {
+    final color = newColor.withAlpha(0xFF);
+    if (color.toARGB32() == mainColor.toARGB32()) return;
+    try {
+      await _settings.saveMainColor(color);
+      mainColor = color;
+      update([mainColorId]);
+      _applyMainColor(color);
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        source: 'SettingsController',
+        function: 'changeMainColor',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      AppFeedback.error('error_settings_save'.tr);
+    }
   }
 
   Future<void> changeLanguage(AppLanguage newLanguage) async {

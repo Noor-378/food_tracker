@@ -27,8 +27,8 @@ class FoodTrackerApp extends StatelessWidget {
       fallbackLocale: AppLanguage.english.locale,
       supportedLocales: AppLanguage.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.lightFor(settings.mainColor),
+      darkTheme: AppTheme.darkFor(settings.mainColor),
       themeMode: settings.themeMode,
       defaultTransition: Transition.cupertino,
       builder: (context, child) => ColoredBox(

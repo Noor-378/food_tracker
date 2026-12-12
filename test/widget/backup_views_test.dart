@@ -87,6 +87,8 @@ void main() {
     Get.find<HomeController>().selectTab(3);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('settings_backup')), 300);
+    await tester.ensureVisible(find.byKey(const ValueKey('settings_backup')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('settings_backup')));
     await tester.pumpAndSettle();
     return environment;
@@ -138,7 +140,10 @@ void main() {
   testWidgets('restoring asks for confirmation with a summary, then applies the backup settings', (tester) async {
     final environment = await open(tester);
     environment.transfers.nextPick = File('picked.ftbak');
-    backups.preferences = {SettingsService.themeModeKey: 'dark'};
+    backups.preferences = {
+      SettingsService.themeModeKey: 'dark',
+      SettingsService.mainColorKey: 'FF1E88E5',
+    };
     await tapKey(tester, 'backup_restore');
     expect(find.text('Replace all data?'), findsOneWidget);
     expect(find.textContaining('42 diary entries, 7 saved foods and 3 photos'), findsOneWidget);
@@ -148,6 +153,7 @@ void main() {
     expect(backups.discarded, isEmpty);
     expect(find.text('Backup restored'), findsOneWidget);
     expect(Get.find<SettingsController>().themeMode, ThemeMode.dark);
+    expect(Get.find<SettingsController>().mainColor, const Color(0xFF1E88E5));
   });
 
   testWidgets('cancelling the confirmation discards the staged backup', (tester) async {

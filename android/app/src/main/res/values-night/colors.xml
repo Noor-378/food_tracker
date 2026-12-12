@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#1F201B</color>
+    <color name="widget_on_surface">#E4E3DC</color>
+    <color name="widget_muted">#A9AAA1</color>
+    <color name="widget_track">#3A3B35</color>
+    <color name="widget_accent">#A5D6A7</color>
+    <color name="widget_calories">#FFB74D</color>
+    <color name="widget_protein">#EF9A9A</color>
+    <color name="widget_carbs">#90CAF9</color>
+    <color name="widget_fat">#FFE082</color>
+    <color name="widget_warning">#FFCC80</color>
+</resources>

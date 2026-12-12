@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">متتبع الطعام</string>
+    <string name="widget_name">تغذية اليوم</string>
+    <string name="widget_description">سعرات اليوم والبروتين والكربوهيدرات والدهون</string>
+    <string name="widget_today">اليوم</string>
+    <string name="widget_calories">السعرات الحرارية</string>
+    <string name="widget_kcal">سعرة</string>
+    <string name="widget_protein">البروتين</string>
+    <string name="widget_carbs">الكربوهيدرات</string>
+    <string name="widget_fat">الدهون</string>
+    <string name="widget_empty">—</string>
+    <string name="widget_open_app">افتح التطبيق لتحديث بيانات اليوم</string>
 </resources>

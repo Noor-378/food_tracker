@@ -30,6 +30,8 @@ const Map<String, String> enUs = {
   'theme_system': 'System',
   'theme_light': 'Light',
   'theme_dark': 'Dark',
+  'widget_open_app': 'Open the app to update today',
+  'widget_incomplete': 'Some foods have no calories',
   'settings_main_color': 'Main color',
   'main_color_custom': 'Custom color',
   'main_color_picker_title': 'Pick a main color',

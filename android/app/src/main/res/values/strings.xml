@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Food Tracker</string>
+    <string name="widget_name">Today\'s nutrition</string>
+    <string name="widget_description">Today\'s calories, protein, carbs and fat</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_calories">Calories</string>
+    <string name="widget_kcal">kcal</string>
+    <string name="widget_protein">Protein</string>
+    <string name="widget_carbs">Carbohydrates</string>
+    <string name="widget_fat">Fat</string>
+    <string name="widget_empty">—</string>
+    <string name="widget_open_app">Open the app to update today</string>
 </resources>

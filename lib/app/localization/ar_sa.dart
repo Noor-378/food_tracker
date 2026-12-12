@@ -30,6 +30,8 @@ const Map<String, String> arSa = {
   'theme_system': 'النظام',
   'theme_light': 'فاتح',
   'theme_dark': 'داكن',
+  'widget_open_app': 'افتح التطبيق لتحديث بيانات اليوم',
+  'widget_incomplete': 'بعض الأطعمة بلا سعرات',
   'settings_main_color': 'اللون الرئيسي',
   'main_color_custom': 'لون مخصص',
   'main_color_picker_title': 'اختر اللون الرئيسي',

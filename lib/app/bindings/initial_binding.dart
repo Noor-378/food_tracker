@@ -19,6 +19,8 @@ import '../core/database/app_database.dart';
 import '../core/services/backup_service.dart';
 import '../core/services/csv_export_service.dart';
 import '../core/services/file_transfer_gateway.dart';
+import '../core/services/home_widget_gateway.dart';
+import '../core/services/home_widget_service.dart';
 import '../core/services/image_storage_service.dart';
 import '../core/services/maintenance_service.dart';
 import '../core/services/notification_scheduler.dart';
@@ -32,14 +34,17 @@ class InitialBinding extends Bindings {
     required this.images,
     NotificationScheduler? scheduler,
     FileTransferGateway? transfers,
+    HomeWidgetGateway? homeWidgets,
   })  : scheduler = scheduler ?? LocalNotificationScheduler(),
-        transfers = transfers ?? DeviceFileTransferGateway();
+        transfers = transfers ?? DeviceFileTransferGateway(),
+        homeWidgets = homeWidgets ?? DeviceHomeWidgetGateway();
 
   final AppDatabase database;
   final SettingsService settings;
   final ImageStorageService images;
   final NotificationScheduler scheduler;
   final FileTransferGateway transfers;
+  final HomeWidgetGateway homeWidgets;
 
   @override
   void dependencies() {
@@ -54,6 +59,22 @@ class InitialBinding extends Bindings {
     );
     registerReminderService(scheduler);
     registerTransferServices(transfers);
+    registerHomeWidgetService(homeWidgets);
+  }
+
+  static void registerHomeWidgetService(HomeWidgetGateway gateway, {DateTime Function()? clock}) {
+    Get.put<HomeWidgetGateway>(gateway, permanent: true);
+    Get.lazyPut<HomeWidgetService>(
+      () => HomeWidgetService(
+        entries: Get.find<FoodEntryRepository>(),
+        goals: Get.find<GoalRepository>(),
+        settings: Get.find<SettingsService>(),
+        notifier: Get.find<DataChangeNotifier>(),
+        gateway: Get.find<HomeWidgetGateway>(),
+        clock: clock,
+      ),
+      fenix: true,
+    );
   }
 
   static void registerTransferServices(FileTransferGateway transfers, {DirectoryProvider? workDirectory}) {

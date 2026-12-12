@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#B5E354</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_on_surface">#1B1C18</color>
+    <color name="widget_muted">#5F6159</color>
+    <color name="widget_track">#E6E5DD</color>
+    <color name="widget_accent">#2E7D32</color>
+    <color name="widget_calories">#E65100</color>
+    <color name="widget_protein">#C62828</color>
+    <color name="widget_carbs">#1565C0</color>
+    <color name="widget_fat">#F9A825</color>
+    <color name="widget_warning">#EF6C00</color>
 </resources>

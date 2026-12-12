@@ -3,16 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../app/core/constants/app_enums.dart';
-import '../../../app/core/services/image_storage_service.dart';
 import '../../../app/core/utils/app_formatters.dart';
 import '../../../app/core/utils/nutrition_format.dart';
 import '../../../app/core/widgets/category_avatar.dart';
-import '../../../app/core/widgets/food_image.dart';
-import '../../../app/core/widgets/section_card.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../data/models/nutrients.dart';
 import '../food_form_controller.dart';
+import 'widgets/image_picker_field.dart';
+import 'widgets/ingredients_editor.dart';
+import 'widgets/nutrition_preview.dart';
+import 'widgets/reference_basis_field.dart';
 
 const SizedBox _gap = SizedBox(height: AppSpacing.lg);
 
@@ -60,7 +60,7 @@ class BasicStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _ImagePickerField(),
+        const ImagePickerField(),
         _gap,
         TextFormField(
           key: const ValueKey('food_title_field'),
@@ -138,50 +138,6 @@ class MealTypeChips extends StatelessWidget {
   }
 }
 
-class _ImagePickerField extends StatelessWidget {
-  const _ImagePickerField();
-
-  @override
-  Widget build(BuildContext context) {
-    return GetBuilder<FoodFormController>(
-      id: FoodFormController.imageId,
-      builder: (controller) {
-        final path = controller.imagePath;
-        return Row(
-          children: [
-            FoodImage(relativePath: path, width: 72, height: 72, borderRadius: AppSpacing.radius),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => controller.pickImage(ImagePickSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: Text('image_camera'.tr),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => controller.pickImage(ImagePickSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text('image_gallery'.tr),
-                  ),
-                  if (path != null)
-                    TextButton.icon(
-                      onPressed: controller.removeImage,
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text('image_remove'.tr),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 class NutritionStep extends StatelessWidget {
   const NutritionStep({super.key});
 
@@ -193,7 +149,7 @@ class NutritionStep extends StatelessWidget {
       children: [
         Text('nutrition_optional_hint'.tr, style: Theme.of(context).textTheme.bodySmall),
         _gap,
-        const _ReferenceBasisField(),
+        const ReferenceBasisField(),
         _gap,
         for (final key in NutrientKey.values) ...[
           AppNumberField(
@@ -206,51 +162,6 @@ class NutritionStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
       ],
-    );
-  }
-}
-
-class _ReferenceBasisField extends StatelessWidget {
-  const _ReferenceBasisField();
-
-  @override
-  Widget build(BuildContext context) {
-    return GetBuilder<FoodFormController>(
-      id: FoodFormController.portionId,
-      builder: (controller) {
-        final unit = controller.referenceUnit;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<NutritionUnit?>(
-              key: const ValueKey('reference_unit_field'),
-              initialValue: unit,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: 'reference_basis_label'.tr),
-              items: [
-                DropdownMenuItem<NutritionUnit?>(child: Text('reference_whole_portion'.tr)),
-                for (final option in NutritionUnit.values)
-                  DropdownMenuItem<NutritionUnit?>(
-                    value: option,
-                    child: Text('reference_per_unit_${option.name}'.tr),
-                  ),
-              ],
-              onChanged: controller.setReferenceUnit,
-            ),
-            if (unit != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              AppNumberField(
-                key: const ValueKey('reference_amount_field'),
-                controller: controller.referenceAmountController,
-                label: 'reference_amount_label'.tr,
-                suffix: unit.labelKey.tr,
-                hint: AppFormatters.number(unit == NutritionUnit.serving ? 1 : 100),
-                validator: (value) => controller.validatePositive(value)?.tr,
-              ),
-            ],
-          ],
-        );
-      },
     );
   }
 }
@@ -338,56 +249,8 @@ class PortionStep extends StatelessWidget {
           validator: (value) => controller.validateOptionalText(value)?.tr,
         ),
         _gap,
-        const _NutritionPreview(),
+        const NutritionPreview(),
       ],
-    );
-  }
-}
-
-class _NutritionPreview extends StatelessWidget {
-  const _NutritionPreview();
-
-  @override
-  Widget build(BuildContext context) {
-    return GetBuilder<FoodFormController>(
-      id: FoodFormController.previewId,
-      builder: (controller) {
-        final colors = AppColors.of(context);
-        if (!controller.previewUnitValid) {
-          return SectionCard(
-            title: 'preview_title'.tr,
-            child: Text('validation_unit_incompatible'.tr, style: TextStyle(color: colors.warning)),
-          );
-        }
-        final totals = controller.previewTotals;
-        return SectionCard(
-          key: const ValueKey('nutrition_preview'),
-          title: 'preview_title'.tr,
-          child: totals.isEmpty
-              ? Text('preview_no_data'.tr, style: TextStyle(color: colors.incomplete))
-              : Column(
-                  children: [
-                    for (final key in [NutrientKey.calories, ...NutrientKey.macros])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          children: [
-                            Expanded(child: Text(key.labelKey.tr)),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                NutritionFormat.value(key, totals[key]),
-                                textAlign: TextAlign.end,
-                                style: TextStyle(color: totals[key] == null ? colors.incomplete : null),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-        );
-      },
     );
   }
 }
@@ -463,89 +326,9 @@ class DetailsStep extends StatelessWidget {
         ],
         if (!controller.isEntry) ...[
           _gap,
-          const _IngredientsEditor(),
+          const IngredientsEditor(),
         ],
       ],
-    );
-  }
-}
-
-class _IngredientsEditor extends StatelessWidget {
-  const _IngredientsEditor();
-
-  @override
-  Widget build(BuildContext context) {
-    return GetBuilder<FoodFormController>(
-      id: FoodFormController.ingredientsId,
-      builder: (controller) {
-        return SectionCard(
-          title: 'ingredients_title'.tr,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (controller.ingredients.isEmpty)
-                Text('ingredients_empty'.tr, style: Theme.of(context).textTheme.bodySmall),
-              for (var index = 0; index < controller.ingredients.length; index++)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(controller.ingredients[index].name),
-                  subtitle: controller.ingredients[index].quantity == null
-                      ? null
-                      : Text(
-                          '${AppFormatters.number(controller.ingredients[index].quantity)} '
-                          '${controller.ingredients[index].unit ?? ''}',
-                        ),
-                  trailing: IconButton(
-                    tooltip: 'action_delete'.tr,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => controller.removeIngredient(index),
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                key: const ValueKey('ingredient_name_field'),
-                controller: controller.ingredientNameController,
-                decoration: InputDecoration(labelText: 'ingredient_name_label'.tr),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppNumberField(
-                      controller: controller.ingredientQuantityController,
-                      label: 'ingredient_quantity_label'.tr,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: TextField(
-                      controller: controller.ingredientUnitController,
-                      decoration: InputDecoration(labelText: 'ingredient_unit_label'.tr),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  key: const ValueKey('add_ingredient_button'),
-                  onPressed: () {
-                    final error = controller.addIngredient();
-                    if (error != null) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(error.tr)));
-                    }
-                  },
-                  icon: const Icon(Icons.add),
-                  label: Text('ingredient_add'.tr),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

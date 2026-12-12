@@ -3,7 +3,13 @@ import 'package:flutter/material.dart';
 import '../../theme/app_spacing.dart';
 
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, required this.child, this.title, this.trailing, this.padding});
+  const SectionCard({
+    super.key,
+    required this.child,
+    this.title,
+    this.trailing,
+    this.padding,
+  });
 
   final String? title;
   final Widget? trailing;
@@ -21,18 +27,28 @@ class SectionCard extends StatelessWidget {
           children: [
             if (title != null)
               Padding(
-                padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+                padding: const EdgeInsetsDirectional.only(
+                  bottom: AppSpacing.md,
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) => Row(
                     children: [
                       Expanded(
-                        child: Text(title!, style: Theme.of(context).textTheme.titleMedium),
+                        child: Text(
+                          title ?? "",
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       ),
                       if (trailing != null) ...[
                         const SizedBox(width: AppSpacing.sm),
                         ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
-                          child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth / 2,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: trailing,
+                          ),
                         ),
                       ],
                     ],

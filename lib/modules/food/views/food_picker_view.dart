@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../app/core/utils/nutrition_format.dart';
-import '../../../app/core/widgets/food_entry_tile.dart';
-import '../../../app/core/widgets/food_image.dart';
-import '../../../app/core/widgets/state_views.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../food_picker_controller.dart';
+import 'widgets/picker_list.dart';
 
 class FoodPickerView extends StatelessWidget {
   const FoodPickerView({super.key});
@@ -55,66 +52,9 @@ class FoodPickerView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const Expanded(child: _PickerList()),
+          const Expanded(child: PickerList()),
         ],
       ),
-    );
-  }
-}
-
-class _PickerList extends StatelessWidget {
-  const _PickerList();
-
-  @override
-  Widget build(BuildContext context) {
-    return GetBuilder<FoodPickerController>(
-      id: FoodPickerController.listId,
-      builder: (controller) {
-        if (controller.isLoading) return const LoadingView();
-        final error = controller.errorKey;
-        if (error != null) return ErrorStateView(message: error.tr, onRetry: controller.load);
-        if (controller.tab == FoodPickerTab.recent) {
-          final items = controller.recentEntries;
-          if (items.isEmpty) {
-            return EmptyStateView(icon: Icons.history, message: 'picker_recent_empty'.tr);
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.only(bottom: 88),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final entry = items[index];
-              return FoodEntryTile(
-                key: ValueKey('recent_${entry.id}'),
-                entry: entry,
-                showDate: true,
-                onTap: () => controller.choosePrevious(entry),
-              );
-            },
-          );
-        }
-        final items = controller.templates;
-        if (items.isEmpty) {
-          return EmptyStateView(
-            icon: controller.tab == FoodPickerTab.favorites ? Icons.star_border : Icons.bookmarks_outlined,
-            message: (controller.tab == FoodPickerTab.favorites ? 'picker_favorites_empty' : 'templates_empty').tr,
-          );
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 88),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final template = items[index];
-            return ListTile(
-              key: ValueKey('template_${template.id}'),
-              leading: FoodImage(relativePath: template.imagePath),
-              title: Text(template.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(NutritionFormat.referenceBasis(template.reference)),
-              trailing: template.isFavorite ? const Icon(Icons.star, size: 20) : null,
-              onTap: () => controller.chooseTemplate(template),
-            );
-          },
-        );
-      },
     );
   }
 }

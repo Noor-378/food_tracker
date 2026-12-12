@@ -31,6 +31,10 @@ class FoodTrackerApp extends StatelessWidget {
       darkTheme: AppTheme.dark,
       themeMode: settings.themeMode,
       defaultTransition: Transition.cupertino,
+      builder: (context, child) => ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

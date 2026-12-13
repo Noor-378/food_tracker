@@ -43,7 +43,7 @@
 **Nutrition**
 - Daily dashboard with calories, macronutrients, fiber and water against your goals
 - Food diary with search, meal filters and daily totals
-- Step-by-step food form with portions, reference amounts and optional nutrients
+- Step by step food form with portions, reference amounts and optional nutrients
 - Food templates, favorites, categories and a weekly meal planner
 - Shopping lists, written by hand or built from the meal plan
 - Unknown nutrients stay unknown: a missing value is never counted as zero
@@ -66,7 +66,7 @@
 
 **Everywhere**
 - Works fully offline; all data stays on the device
-- English and Arabic with full right-to-left layout
+- English and Arabic support
 - Light and dark themes with a choice of main colour
 - Backup and restore, plus CSV export
 
@@ -90,27 +90,5 @@ dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
-Run the tests:
 
-```bash
-flutter test
-```
-
-### Demo data
-
-To fill the app with six weeks of realistic sample data:
-
-```bash
-flutter test tool/demo_data_test.dart
-```
-
-This writes `build/demo/food_tracker_demo.ftbak`. Copy it to the phone and restore it from **Settings → Backup**.
-
-### Regenerating the showcase images
-
-The images in `docs/showcase` are generated from the screenshots in `docs` with Python and Pillow:
-
-```bash
-pip install pillow
-python tool/showcase.py
-```
+Feel Free to contribute. 

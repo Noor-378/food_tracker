@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:food_tracker/app/core/constants/app_enums.dart';
 import 'package:food_tracker/app/localization/app_language.dart';
 import 'package:food_tracker/app/routes/app_routes.dart';
+import 'package:food_tracker/data/models/nutrients.dart';
 import 'package:food_tracker/modules/food/food_form_args.dart';
 import 'package:food_tracker/modules/food/food_form_controller.dart';
 import 'package:food_tracker/modules/food/views/food_form_view.dart';
@@ -57,6 +58,80 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('step_nutrition')));
     await tester.pumpAndSettle();
     expect(find.text('420'), findsOneWidget);
+  });
+
+  testWidgets('the keyboard next action moves through the nutrition fields', (tester) async {
+    await openForm(tester);
+    await tester.enterText(find.byKey(const ValueKey('food_title_field')), 'Apple');
+    await tester.tap(find.byKey(const ValueKey('food_form_next')));
+    await tester.pumpAndSettle();
+
+    EditableText editable(String key) =>
+        tester.widget<EditableText>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(EditableText)));
+
+    expect(editable('nutrient_calories').textInputAction, TextInputAction.next);
+    expect(editable('nutrient_${NutrientKey.values.last.name}').textInputAction, TextInputAction.done);
+
+    expect(find.text('All values are optional. Leave a field empty if you do not know it — it will not be counted as zero.'),
+        findsNothing);
+
+    await tester.showKeyboard(find.byKey(const ValueKey('nutrient_calories')));
+    for (final key in NutrientKey.values.skip(1)) {
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+      expect(editable('nutrient_${key.name}').focusNode.hasFocus, isTrue, reason: key.name);
+    }
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(editable('nutrient_${NutrientKey.values.last.name}').focusNode.hasFocus, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  Future<void> swipe(WidgetTester tester, double dx) async {
+    await tester.fling(find.byKey(const ValueKey('food_form_swipe')), Offset(dx, 0), 1000);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('swiping moves between the wizard steps', (tester) async {
+    await openForm(tester);
+    final controller = Get.find<FoodFormController>();
+    await swipe(tester, -300);
+    expect(controller.step, FoodFormStep.basic);
+    expect(find.text('This field is required'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('food_title_field')), 'Apple');
+    await swipe(tester, -300);
+    expect(controller.step, FoodFormStep.nutrition);
+    expect(find.byKey(const ValueKey('step_nutrition')), findsOneWidget);
+    await swipe(tester, -300);
+    expect(controller.step, FoodFormStep.portion);
+    await swipe(tester, 300);
+    expect(controller.step, FoodFormStep.nutrition);
+    await tester.fling(find.byKey(const ValueKey('nutrient_protein')), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(controller.step, FoodFormStep.basic);
+    await swipe(tester, -300);
+    expect(controller.step, FoodFormStep.nutrition);
+    await tester.drag(find.byKey(const ValueKey('nutrient_protein')), const Offset(20, -200));
+    await tester.pumpAndSettle();
+    expect(controller.step, FoodFormStep.nutrition);
+    await swipe(tester, 300);
+    expect(controller.step, FoodFormStep.basic);
+    await swipe(tester, 300);
+    expect(controller.step, FoodFormStep.basic);
+    expect(find.text('Apple'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('swiping follows the reading direction in Arabic', (tester) async {
+    await openForm(tester, language: AppLanguage.arabic);
+    final controller = Get.find<FoodFormController>();
+    await tester.enterText(find.byKey(const ValueKey('food_title_field')), 'تفاح');
+    await swipe(tester, 300);
+    expect(controller.step, FoodFormStep.nutrition);
+    await swipe(tester, -300);
+    expect(controller.step, FoodFormStep.basic);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('optional nutrition fields can stay empty and invalid values are reported', (tester) async {

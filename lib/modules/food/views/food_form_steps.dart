@@ -24,9 +24,15 @@ class AppNumberField extends StatelessWidget {
     this.suffix,
     this.validator,
     this.hint,
+    this.textInputAction,
+    this.focusNode,
+    this.onEditingComplete,
   });
 
   final TextEditingController controller;
+  final TextInputAction? textInputAction;
+  final FocusNode? focusNode;
+  final VoidCallback? onEditingComplete;
   final String label;
   final String? suffix;
   final String? hint;
@@ -36,7 +42,10 @@ class AppNumberField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: textInputAction,
+      onEditingComplete: onEditingComplete,
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,٫]'))],
       decoration: InputDecoration(labelText: label, suffixText: suffix, hintText: hint),
       validator: validator,
@@ -147,8 +156,6 @@ class NutritionStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('nutrition_optional_hint'.tr, style: Theme.of(context).textTheme.bodySmall),
-        _gap,
         const ReferenceBasisField(),
         _gap,
         for (final key in NutrientKey.values) ...[
@@ -157,12 +164,24 @@ class NutritionStep extends StatelessWidget {
             controller: controller.nutrientControllers[key]!,
             label: key.labelKey.tr,
             suffix: key.unitKey.tr,
+            focusNode: controller.nutrientFocusNodes[key],
+            textInputAction: controller.nextNutrient(key) == null ? TextInputAction.done : TextInputAction.next,
+            onEditingComplete: () => _moveFocus(controller, key),
             validator: (value) => controller.validateNutrient(key, value)?.tr,
           ),
           const SizedBox(height: AppSpacing.md),
         ],
       ],
     );
+  }
+
+  void _moveFocus(FoodFormController controller, NutrientKey key) {
+    final next = controller.nextNutrient(key);
+    if (next == null) {
+      controller.nutrientFocusNodes[key]!.unfocus();
+    } else {
+      controller.nutrientFocusNodes[next]!.requestFocus();
+    }
   }
 }
 

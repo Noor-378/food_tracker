@@ -56,6 +56,9 @@ class FoodFormController extends GetxController {
   final Map<NutrientKey, TextEditingController> nutrientControllers = {
     for (final key in NutrientKey.values) key: TextEditingController(),
   };
+  final Map<NutrientKey, FocusNode> nutrientFocusNodes = {
+    for (final key in NutrientKey.values) key: FocusNode(),
+  };
   final TextEditingController ingredientNameController = TextEditingController();
   final TextEditingController ingredientQuantityController = TextEditingController();
   final TextEditingController ingredientUnitController = TextEditingController();
@@ -64,6 +67,7 @@ class FoodFormController extends GetxController {
   bool isSaving = false;
   String? loadErrorKey;
   FoodFormStep step = FoodFormStep.basic;
+  int stepDirection = 1;
   bool showErrors = false;
 
   List<FoodCategory> categories = const [];
@@ -256,6 +260,7 @@ class FoodFormController extends GetxController {
 
   void goToStep(FoodFormStep target) {
     if (target == step) return;
+    stepDirection = target.index > step.index ? 1 : -1;
     step = target;
     showErrors = false;
     update([stepId]);
@@ -273,6 +278,12 @@ class FoodFormController extends GetxController {
 
   void back() {
     if (!isFirstStep) goToStep(FoodFormStep.values[step.index - 1]);
+  }
+
+
+  NutrientKey? nextNutrient(NutrientKey key) {
+    final index = NutrientKey.values.indexOf(key) + 1;
+    return index < NutrientKey.values.length ? NutrientKey.values[index] : null;
   }
 
   void setCategory(int? value) {
@@ -462,6 +473,9 @@ class FoodFormController extends GetxController {
       ...nutrientControllers.values,
     ]) {
       controller.dispose();
+    }
+    for (final node in nutrientFocusNodes.values) {
+      node.dispose();
     }
     super.onClose();
   }

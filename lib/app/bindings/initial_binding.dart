@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../data/local/data_change_notifier.dart';
+import '../../data/repositories/achievement_repository.dart';
 import '../../data/repositories/app_settings_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/food_entry_repository.dart';
@@ -15,6 +16,7 @@ import '../../data/repositories/shopping_repository.dart';
 import '../../data/repositories/statistics_repository.dart';
 import '../../data/repositories/steps_repository.dart';
 import '../../data/repositories/water_repository.dart';
+import '../../data/repositories/weekly_report_repository.dart';
 import '../../data/repositories/weight_repository.dart';
 import '../core/database/app_database.dart';
 import '../core/services/backup_service.dart';
@@ -22,12 +24,15 @@ import '../core/services/csv_export_service.dart';
 import '../core/services/file_transfer_gateway.dart';
 import '../core/services/home_widget_gateway.dart';
 import '../core/services/home_widget_service.dart';
+import '../core/services/health_widget_gateway.dart';
+import '../core/services/health_widget_service.dart';
 import '../core/services/water_widget_gateway.dart';
 import '../core/services/water_widget_service.dart';
 import '../core/services/image_storage_service.dart';
 import '../core/services/maintenance_service.dart';
 import '../core/services/notification_scheduler.dart';
 import '../core/services/reminder_service.dart';
+import '../core/services/streak_reminder_service.dart';
 import '../core/services/reminder_sound_gateway.dart';
 import '../core/services/settings_service.dart';
 import '../core/services/steps_gateway.dart';
@@ -44,12 +49,14 @@ class InitialBinding extends Bindings {
     StepsGateway? steps,
     ReminderSoundGateway? sounds,
     WaterWidgetGateway? waterWidgets,
+    HealthWidgetGateway? healthWidgets,
   })  : scheduler = scheduler ?? LocalNotificationScheduler(),
         transfers = transfers ?? DeviceFileTransferGateway(),
         homeWidgets = homeWidgets ?? DeviceHomeWidgetGateway(),
         steps = steps ?? DeviceStepsGateway(),
         sounds = sounds ?? DeviceReminderSoundGateway(),
-        waterWidgets = waterWidgets ?? DeviceWaterWidgetGateway();
+        waterWidgets = waterWidgets ?? DeviceWaterWidgetGateway(),
+        healthWidgets = healthWidgets ?? DeviceHealthWidgetGateway();
 
   final AppDatabase database;
   final SettingsService settings;
@@ -60,6 +67,7 @@ class InitialBinding extends Bindings {
   final StepsGateway steps;
   final ReminderSoundGateway sounds;
   final WaterWidgetGateway waterWidgets;
+  final HealthWidgetGateway healthWidgets;
 
   @override
   void dependencies() {
@@ -77,6 +85,7 @@ class InitialBinding extends Bindings {
     registerTransferServices(transfers);
     registerHomeWidgetService(homeWidgets);
     registerWaterWidgetService(waterWidgets);
+    registerHealthWidgetService(healthWidgets);
     registerStepsService(steps);
   }
 
@@ -104,6 +113,23 @@ class InitialBinding extends Bindings {
         notifier: Get.find<DataChangeNotifier>(),
         gateway: Get.find<WaterWidgetGateway>(),
         clock: clock,
+      ),
+      fenix: true,
+    );
+  }
+
+  static void registerHealthWidgetService(HealthWidgetGateway gateway) {
+    Get.put<HealthWidgetGateway>(gateway, permanent: true);
+    Get.lazyPut<HealthWidgetService>(
+      () => HealthWidgetService(
+        fasting: Get.find<FastingRepository>(),
+        weight: Get.find<WeightRepository>(),
+        profile: Get.find<ProfileRepository>(),
+        appSettings: Get.find<AppSettingsRepository>(),
+        settings: Get.find<SettingsService>(),
+        notifier: Get.find<DataChangeNotifier>(),
+        gateway: Get.find<HealthWidgetGateway>(),
+        statistics: Get.find<StatisticsRepository>(),
       ),
       fenix: true,
     );
@@ -154,6 +180,17 @@ class InitialBinding extends Bindings {
       ),
       fenix: true,
     );
+    Get.lazyPut<StreakReminderService>(
+      () => StreakReminderService(
+        settings: Get.find<AppSettingsRepository>(),
+        statistics: Get.find<StatisticsRepository>(),
+        scheduler: Get.find<NotificationScheduler>(),
+        reminders: Get.find<ReminderService>(),
+        notifier: Get.find<DataChangeNotifier>(),
+        clock: clock,
+      ),
+      fenix: true,
+    );
   }
 
   static void registerRepositories() {
@@ -175,5 +212,34 @@ class InitialBinding extends Bindings {
     Get.lazyPut<ShoppingRepository>(() => ShoppingRepository(database(), notifier()), fenix: true);
     Get.lazyPut<StatisticsRepository>(() => StatisticsRepository(database()), fenix: true);
     Get.lazyPut<ReminderRepository>(() => ReminderRepository(database(), notifier()), fenix: true);
+    Get.lazyPut<WeeklyReportRepository>(
+      () => WeeklyReportRepository(
+        statistics: Get.find<StatisticsRepository>(),
+        goals: Get.find<GoalRepository>(),
+        water: Get.find<WaterRepository>(),
+        steps: Get.find<StepsRepository>(),
+        weight: Get.find<WeightRepository>(),
+        profile: Get.find<ProfileRepository>(),
+        measurements: Get.find<MeasurementRepository>(),
+        fasting: Get.find<FastingRepository>(),
+        journal: Get.find<JournalRepository>(),
+        plans: Get.find<MealPlanRepository>(),
+        settings: Get.find<AppSettingsRepository>(),
+      ),
+      fenix: true,
+    );
+    Get.lazyPut<AchievementRepository>(
+      () => AchievementRepository(
+        statistics: Get.find<StatisticsRepository>(),
+        goals: Get.find<GoalRepository>(),
+        water: Get.find<WaterRepository>(),
+        steps: Get.find<StepsRepository>(),
+        weight: Get.find<WeightRepository>(),
+        fasting: Get.find<FastingRepository>(),
+        journal: Get.find<JournalRepository>(),
+        settings: Get.find<AppSettingsRepository>(),
+      ),
+      fenix: true,
+    );
   }
 }

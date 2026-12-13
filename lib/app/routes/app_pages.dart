@@ -30,6 +30,8 @@ import '../../modules/shopping/views/shopping_list_view.dart';
 import '../../modules/shopping/views/shopping_lists_view.dart';
 import '../../modules/statistics/statistics_bindings.dart';
 import '../../modules/statistics/views/calendar_view.dart';
+import '../../modules/statistics/views/weekly_report_view.dart';
+import '../../modules/statistics/views/achievements_view.dart';
 import '../../modules/steps/steps_bindings.dart';
 import '../../modules/steps/views/steps_view.dart';
 import '../../modules/templates/templates_binding.dart';
@@ -68,6 +70,8 @@ abstract final class AppPages {
     GetPage<dynamic>(name: AppRoutes.shopping, page: () => const ShoppingListsView(), binding: ShoppingListsBinding()),
     GetPage<dynamic>(name: AppRoutes.shoppingList, page: () => const ShoppingListView(), binding: ShoppingListBinding()),
     GetPage<dynamic>(name: AppRoutes.calendar, page: () => const CalendarView(), binding: CalendarBinding()),
+    GetPage<dynamic>(name: AppRoutes.weeklyReport, page: () => const WeeklyReportView(), binding: WeeklyReportBinding()),
+    GetPage<dynamic>(name: AppRoutes.achievements, page: () => const AchievementsView(), binding: AchievementsBinding()),
     GetPage<dynamic>(name: AppRoutes.reminders, page: () => const RemindersView(), binding: RemindersBinding()),
     GetPage<dynamic>(name: AppRoutes.reminderForm, page: () => const ReminderFormView(), binding: ReminderFormBinding()),
     GetPage<dynamic>(name: AppRoutes.backup, page: () => const BackupView(), binding: BackupBinding()),

@@ -19,6 +19,8 @@ abstract final class AppRoutes {
   static const String shopping = '/shopping';
   static const String shoppingList = '/shopping/list';
   static const String calendar = '/calendar';
+  static const String weeklyReport = '/statistics/weekly';
+  static const String achievements = '/statistics/achievements';
   static const String reminders = '/reminders';
   static const String reminderForm = '/reminders/form';
   static const String backup = '/backup';

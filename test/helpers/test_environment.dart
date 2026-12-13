@@ -19,6 +19,7 @@ import 'package:food_tracker/data/models/food_entry.dart';
 import 'package:food_tracker/data/models/food_template.dart';
 import 'package:food_tracker/data/models/nutrients.dart';
 import 'package:food_tracker/data/models/nutrition_reference.dart';
+import 'package:food_tracker/data/repositories/achievement_repository.dart';
 import 'package:food_tracker/data/repositories/app_settings_repository.dart';
 import 'package:food_tracker/data/repositories/category_repository.dart';
 import 'package:food_tracker/data/repositories/food_entry_repository.dart';
@@ -32,6 +33,7 @@ import 'package:food_tracker/data/repositories/shopping_repository.dart';
 import 'package:food_tracker/data/repositories/statistics_repository.dart';
 import 'package:food_tracker/data/repositories/steps_repository.dart';
 import 'package:food_tracker/data/repositories/water_repository.dart';
+import 'package:food_tracker/data/repositories/weekly_report_repository.dart';
 import 'package:food_tracker/data/repositories/weight_repository.dart';
 import 'package:get/get.dart';
 
@@ -98,6 +100,29 @@ class TestEnvironment {
   late final ReminderRepository reminders = ReminderRepository(database, notifier, clock: () => testNow);
   final FakeNotificationScheduler scheduler = FakeNotificationScheduler();
   final FakeReminderSoundGateway sounds = FakeReminderSoundGateway();
+  late final WeeklyReportRepository weeklyReports = WeeklyReportRepository(
+    statistics: statistics,
+    goals: goals,
+    water: water,
+    steps: steps,
+    weight: weight,
+    profile: profile,
+    measurements: measurements,
+    fasting: fasting,
+    journal: journal,
+    plans: plans,
+    settings: appSettings,
+  );
+  late final AchievementRepository achievements = AchievementRepository(
+    statistics: statistics,
+    goals: goals,
+    water: water,
+    steps: steps,
+    weight: weight,
+    fasting: fasting,
+    journal: journal,
+    settings: appSettings,
+  );
   DateTime Function() reminderClock = DateTime.now;
   final FakeFileTransferGateway transfers = FakeFileTransferGateway();
   late final Directory transferDirectory = _temporaryDirectory('food_tracker_transfer_');
@@ -183,6 +208,8 @@ class _TestInitialBinding extends InitialBinding {
     Get.put<StatisticsRepository>(environment.statistics, permanent: true);
     Get.put<ReminderRepository>(environment.reminders, permanent: true);
     Get.put<StepsRepository>(environment.steps, permanent: true);
+    Get.put<WeeklyReportRepository>(environment.weeklyReports, permanent: true);
+    Get.put<AchievementRepository>(environment.achievements, permanent: true);
     InitialBinding.registerStepsService(environment.stepsGateway, clock: () => environment.stepsClock());
     InitialBinding.registerReminderService(environment.scheduler, clock: () => environment.reminderClock());
     Get.put<ReminderSoundGateway>(environment.sounds, permanent: true);

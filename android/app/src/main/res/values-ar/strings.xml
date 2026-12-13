@@ -31,4 +31,18 @@
     <string name="water_unit">مل</string>
     <string name="water_remaining">متبقٍ {amount}</string>
     <string name="water_reached">تم بلوغ الهدف اليومي!</string>
+    <string name="fasting_widget_name">الصيام</string>
+    <string name="fasting_widget_description">صيامك الحالي مع مؤقت مباشر</string>
+    <string name="fasting_title">الصيام</string>
+    <string name="fasting_idle">لا يوجد صيام</string>
+    <string name="fasting_reached">تم بلوغ الهدف</string>
+    <string name="fasting_hint">افتح التطبيق لبدء الصيام</string>
+    <string name="weight_widget_name">الوزن</string>
+    <string name="weight_widget_description">آخر وزن لك والتقدم نحو الهدف</string>
+    <string name="weight_title">الوزن</string>
+    <string name="weight_hint">افتح التطبيق لتسجيل وزنك</string>
+    <string name="streak_widget_name">السلسلة</string>
+    <string name="streak_widget_description">سلسلة تسجيل الطعام وهذا الأسبوع</string>
+    <string name="streak_title">السلسلة</string>
+    <string name="streak_days">يوم</string>
 </resources>

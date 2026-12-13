@@ -2,6 +2,7 @@ package com.example.food_tracker
 
 import android.Manifest
 import android.os.Build
+import com.example.food_tracker.health.HealthWidgetChannel
 import com.example.food_tracker.steps.StepController
 import com.example.food_tracker.steps.StepReader
 import com.example.food_tracker.steps.StepStore
@@ -21,6 +22,7 @@ class MainActivity : FlutterActivity() {
         const val PERMISSION_REQUEST = 7301
         const val SOUNDS_CHANNEL = "food_tracker/sounds"
         const val WATER_WIDGET_CHANNEL = "food_tracker/water_widget"
+        const val HEALTH_WIDGETS_CHANNEL = "food_tracker/health_widgets"
     }
 
     private var pendingPermission: MethodChannel.Result? = null
@@ -33,6 +35,7 @@ class MainActivity : FlutterActivity() {
         EventChannel(messenger, STEPS_LIVE_CHANNEL).setStreamHandler(StepsLive(applicationContext))
         MethodChannel(messenger, SOUNDS_CHANNEL).setMethodCallHandler(sounds)
         MethodChannel(messenger, WATER_WIDGET_CHANNEL).setMethodCallHandler(WaterWidgetChannel(applicationContext))
+        MethodChannel(messenger, HEALTH_WIDGETS_CHANNEL).setMethodCallHandler(HealthWidgetChannel(applicationContext))
     }
 
     override fun onDestroy() {

@@ -14,4 +14,10 @@
     <color name="widget_success">#A5D6A7</color>
     <color name="widget_water">#81D4FA</color>
     <color name="widget_water_container">#173A4D</color>
+    <color name="widget_fasting">#9FA8DA</color>
+    <color name="widget_weight">#80CBC4</color>
+    <color name="widget_streak">#FFAB91</color>
+    <color name="widget_on_streak">#3B1A0E</color>
+    <color name="widget_freeze">#81D4FA</color>
+    <color name="widget_freeze_container">#173A4D</color>
 </resources>

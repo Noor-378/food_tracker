@@ -31,4 +31,18 @@
     <string name="water_unit">ml</string>
     <string name="water_remaining">{amount} to go</string>
     <string name="water_reached">Daily goal reached!</string>
+    <string name="fasting_widget_name">Fasting</string>
+    <string name="fasting_widget_description">Your current fast with a live timer</string>
+    <string name="fasting_title">Fasting</string>
+    <string name="fasting_idle">Not fasting</string>
+    <string name="fasting_reached">Target reached</string>
+    <string name="fasting_hint">Open the app to start a fast</string>
+    <string name="weight_widget_name">Weight</string>
+    <string name="weight_widget_description">Your latest weight and progress to your target</string>
+    <string name="weight_title">Weight</string>
+    <string name="weight_hint">Open the app to log your weight</string>
+    <string name="streak_widget_name">Streak</string>
+    <string name="streak_widget_description">Your food logging streak and this week</string>
+    <string name="streak_title">Streak</string>
+    <string name="streak_days">days</string>
 </resources>

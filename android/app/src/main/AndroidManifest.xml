@@ -72,6 +72,39 @@
                 android:resource="@xml/water_widget_info" />
         </receiver>
         <receiver
+            android:name=".health.FastingWidgetProvider"
+            android:exported="false"
+            android:label="@string/fasting_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fasting_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".health.WeightWidgetProvider"
+            android:exported="false"
+            android:label="@string/weight_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weight_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".health.StreakWidgetProvider"
+            android:exported="false"
+            android:label="@string/streak_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/streak_widget_info" />
+        </receiver>
+        <receiver
             android:name=".steps.StepAlarmReceiver"
             android:exported="false" />
         <receiver

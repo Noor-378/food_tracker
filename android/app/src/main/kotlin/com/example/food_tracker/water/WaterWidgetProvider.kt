@@ -119,9 +119,10 @@ class WaterWidgetProvider : AppWidgetProvider() {
 
             if (tier.kind == Kind.MAIN) {
                 views.setTextViewText(R.id.water_title, config.label(context, "title", R.string.water_title))
-                accent(config.color, snapshot.night)?.let { views.setTextColor(R.id.water_title, it) }
+                val main = accent(config.color, snapshot.night)
+                main?.let { views.setTextColor(R.id.water_title, it) }
                 views.setTextViewText(R.id.water_percent, "$percent%")
-                views.setTextColor(R.id.water_percent, if (reached) context.getColor(R.color.widget_success) else water)
+                views.setTextColor(R.id.water_percent, if (reached) context.getColor(R.color.widget_success) else main ?: water)
                 val status = if (reached) {
                     config.label(context, "reached", R.string.water_reached)
                 } else {

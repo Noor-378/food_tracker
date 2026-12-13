@@ -1,7 +1,12 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_tracker/app/core/constants/app_enums.dart';
+import 'package:food_tracker/app/core/database/app_database.dart';
 import 'package:food_tracker/data/local/data_change_notifier.dart';
 import 'package:food_tracker/data/models/reminder.dart';
+import 'package:food_tracker/data/repositories/reminder_repository.dart';
 
 import '../helpers/test_database.dart';
 import '../helpers/test_environment.dart';
@@ -91,5 +96,42 @@ void main() {
     await repository.saveTimeZone('Asia/Riyadh');
     await repository.saveTimeZone('Europe/London');
     expect(await repository.savedTimeZone(), 'Europe/London');
+  });
+
+
+
+  test('each reminder stores its own sound and can go back to the default', () async {
+    final repository = environment.reminders;
+    const bell = ReminderSound(uri: 'content://media/7', name: 'Bell');
+    final id = await repository.save(water.copyWith(sound: bell));
+    final plain = await repository.save(water);
+    expect((await repository.getById(id))!.sound, bell);
+    expect((await repository.getById(plain))!.sound, isNull);
+    await repository.save((await repository.getById(id))!.copyWith(clearSound: true));
+    expect((await repository.getById(id))!.sound, isNull);
+    final removed = await repository.delete(plain);
+    await repository.restore(removed!.copyWith(sound: bell));
+    expect((await repository.getById(plain))!.sound, bell);
+  });
+
+  test('upgrading a version 3 database adds the sound columns and keeps reminders', () async {
+    final directory = Directory.systemTemp.createTempSync('food_tracker_migration_v3_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/v3.sqlite');
+    final legacy = AppDatabase(NativeDatabase(file));
+    final id = await ReminderRepository(legacy, DataChangeNotifier()).save(water);
+    await legacy.customStatement('ALTER TABLE notifications DROP COLUMN sound_uri');
+    await legacy.customStatement('ALTER TABLE notifications DROP COLUMN sound_name');
+    await legacy.customStatement('PRAGMA user_version = 3');
+    await legacy.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    final repository = ReminderRepository(upgraded, DataChangeNotifier());
+    final kept = await repository.getById(id);
+    expect(kept!.title, 'Drink water');
+    expect(kept.sound, isNull);
+    await repository.save(kept.copyWith(sound: const ReminderSound(uri: 'content://media/3', name: 'Ding')));
+    expect((await repository.getById(id))!.sound?.name, 'Ding');
   });
 }

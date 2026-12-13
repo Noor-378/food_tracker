@@ -8,6 +8,7 @@ import 'app/core/services/home_widget_service.dart';
 import 'app/core/services/maintenance_service.dart';
 import 'app/core/services/reminder_service.dart';
 import 'app/core/services/steps_service.dart';
+import 'app/core/services/water_widget_service.dart';
 import 'app/food_tracker_app.dart';
 
 Future<void> main() async {
@@ -18,6 +19,7 @@ Future<void> main() async {
     unawaited(Get.find<ReminderService>().start());
     unawaited(Get.find<HomeWidgetService>().start());
     unawaited(Get.find<StepsService>().start());
+    unawaited(Get.find<WaterWidgetService>().start());
     Timer(const Duration(seconds: 5), () {
       unawaited(Get.find<MaintenanceService>().removeOrphanedImages());
     });

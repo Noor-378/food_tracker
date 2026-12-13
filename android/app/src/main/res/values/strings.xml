@@ -25,4 +25,10 @@
     <string name="steps_congrats_title">Goal reached! 🎉</string>
     <string name="steps_goal_channel_name">Step goal reached</string>
     <string name="steps_goal_channel_description">A message when you reach your daily step goal</string>
+    <string name="water_widget_name">Water</string>
+    <string name="water_widget_description">Today\'s water with quick add buttons</string>
+    <string name="water_title">Water</string>
+    <string name="water_unit">ml</string>
+    <string name="water_remaining">{amount} to go</string>
+    <string name="water_reached">Daily goal reached!</string>
 </resources>

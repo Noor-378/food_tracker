@@ -92,6 +92,8 @@ class StepsNativeConfig {
     required this.congratsTitle,
     required this.congratsBody,
     required this.goal,
+    required this.manualDay,
+    required this.manualSteps,
     required this.rtl,
     required this.color,
     required this.labels,
@@ -104,6 +106,8 @@ class StepsNativeConfig {
   final String congratsTitle;
   final String congratsBody;
   final int goal;
+  final int manualDay;
+  final int manualSteps;
   final bool rtl;
   final int color;
   final Map<String, String> labels;
@@ -116,6 +120,8 @@ class StepsNativeConfig {
         'congratsTitle': congratsTitle,
         'congratsBody': congratsBody,
         'goal': goal,
+        'manualDay': manualDay,
+        'manualSteps': manualSteps,
         'rtl': rtl,
         'color': color,
         'labels': labels,
@@ -165,4 +171,17 @@ class StepsStats {
     }
     return top;
   }
+}
+
+class StepEntry {
+  const StepEntry({this.id, required this.dayKey, required this.steps, this.createdAt});
+
+  static const int maxSteps = 100000;
+
+  final int? id;
+  final int dayKey;
+  final int steps;
+  final DateTime? createdAt;
+
+  static bool isValidSteps(int value) => value >= 1 && value <= maxSteps;
 }

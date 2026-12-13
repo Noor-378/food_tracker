@@ -22,6 +22,14 @@ class DailySteps extends Table {
   Set<Column<Object>> get primaryKey => {dayKey};
 }
 
+@DataClassName('StepEntryRow')
+@TableIndex(name: 'idx_step_entries_day', columns: {#dayKey})
+class StepEntries extends Table with TimestampColumns {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get dayKey => integer()();
+  IntColumn get steps => integer().check(steps.isBetweenValues(1, 100000))();
+}
+
 @DataClassName('WeightLogRow')
 @TableIndex(name: 'idx_weight_logs_day', columns: {#dayKey})
 class WeightLogs extends Table with TimestampColumns {
@@ -109,6 +117,8 @@ class Reminders extends Table with TimestampColumns {
   IntColumn get onceDayKey => integer().nullable()();
   TextColumn get kind => textEnum<ReminderKind>()();
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  TextColumn get soundUri => text().nullable()();
+  TextColumn get soundName => text().nullable()();
 }
 
 @DataClassName('AppSettingRow')

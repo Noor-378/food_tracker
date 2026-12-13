@@ -103,8 +103,8 @@ void main() {
       expect(detail, contains('idx_food_entries_day_meal'));
     });
 
-    test('schema version is 2', () {
-      expect(database.schemaVersion, 2);
+    test('schema version is 4', () {
+      expect(database.schemaVersion, 4);
     });
   });
 

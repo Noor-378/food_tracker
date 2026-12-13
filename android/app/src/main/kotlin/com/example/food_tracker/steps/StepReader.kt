@@ -30,7 +30,7 @@ object StepReader {
         }
         listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                val steps = StepStore.record(app, event.values[0].toLong())
+                val steps = StepStore.record(app, event.values[0].toLong(), persist = true)
                 finish(steps)
             }
 

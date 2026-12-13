@@ -5516,6 +5516,355 @@ class DailyStepsCompanion extends UpdateCompanion<DailyStepsRow> {
   }
 }
 
+class $StepEntriesTable extends StepEntries
+    with TableInfo<$StepEntriesTable, StepEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StepEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<int> dayKey = GeneratedColumn<int>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stepsMeta = const VerificationMeta('steps');
+  @override
+  late final GeneratedColumn<int> steps = GeneratedColumn<int>(
+    'steps',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(steps).isBetweenValues(1, 100000),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdAt,
+    updatedAt,
+    id,
+    dayKey,
+    steps,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'step_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StepEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayKeyMeta);
+    }
+    if (data.containsKey('steps')) {
+      context.handle(
+        _stepsMeta,
+        steps.isAcceptableOrUnknown(data['steps']!, _stepsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StepEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StepEntryRow(
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_key'],
+      )!,
+      steps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}steps'],
+      )!,
+    );
+  }
+
+  @override
+  $StepEntriesTable createAlias(String alias) {
+    return $StepEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class StepEntryRow extends DataClass implements Insertable<StepEntryRow> {
+  final int createdAt;
+  final int updatedAt;
+  final int id;
+  final int dayKey;
+  final int steps;
+  const StepEntryRow({
+    required this.createdAt,
+    required this.updatedAt,
+    required this.id,
+    required this.dayKey,
+    required this.steps,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    map['id'] = Variable<int>(id);
+    map['day_key'] = Variable<int>(dayKey);
+    map['steps'] = Variable<int>(steps);
+    return map;
+  }
+
+  StepEntriesCompanion toCompanion(bool nullToAbsent) {
+    return StepEntriesCompanion(
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      id: Value(id),
+      dayKey: Value(dayKey),
+      steps: Value(steps),
+    );
+  }
+
+  factory StepEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StepEntryRow(
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      id: serializer.fromJson<int>(json['id']),
+      dayKey: serializer.fromJson<int>(json['dayKey']),
+      steps: serializer.fromJson<int>(json['steps']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'id': serializer.toJson<int>(id),
+      'dayKey': serializer.toJson<int>(dayKey),
+      'steps': serializer.toJson<int>(steps),
+    };
+  }
+
+  StepEntryRow copyWith({
+    int? createdAt,
+    int? updatedAt,
+    int? id,
+    int? dayKey,
+    int? steps,
+  }) => StepEntryRow(
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    id: id ?? this.id,
+    dayKey: dayKey ?? this.dayKey,
+    steps: steps ?? this.steps,
+  );
+  StepEntryRow copyWithCompanion(StepEntriesCompanion data) {
+    return StepEntryRow(
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      id: data.id.present ? data.id.value : this.id,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      steps: data.steps.present ? data.steps.value : this.steps,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StepEntryRow(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('steps: $steps')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(createdAt, updatedAt, id, dayKey, steps);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StepEntryRow &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.id == this.id &&
+          other.dayKey == this.dayKey &&
+          other.steps == this.steps);
+}
+
+class StepEntriesCompanion extends UpdateCompanion<StepEntryRow> {
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> id;
+  final Value<int> dayKey;
+  final Value<int> steps;
+  const StepEntriesCompanion({
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.steps = const Value.absent(),
+  });
+  StepEntriesCompanion.insert({
+    required int createdAt,
+    required int updatedAt,
+    this.id = const Value.absent(),
+    required int dayKey,
+    required int steps,
+  }) : createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       dayKey = Value(dayKey),
+       steps = Value(steps);
+  static Insertable<StepEntryRow> custom({
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? id,
+    Expression<int>? dayKey,
+    Expression<int>? steps,
+  }) {
+    return RawValuesInsertable({
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (id != null) 'id': id,
+      if (dayKey != null) 'day_key': dayKey,
+      if (steps != null) 'steps': steps,
+    });
+  }
+
+  StepEntriesCompanion copyWith({
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? id,
+    Value<int>? dayKey,
+    Value<int>? steps,
+  }) {
+    return StepEntriesCompanion(
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      id: id ?? this.id,
+      dayKey: dayKey ?? this.dayKey,
+      steps: steps ?? this.steps,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dayKey.present) {
+      map['day_key'] = Variable<int>(dayKey.value);
+    }
+    if (steps.present) {
+      map['steps'] = Variable<int>(steps.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StepEntriesCompanion(')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('id: $id, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('steps: $steps')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $WeightLogsTable extends WeightLogs
     with TableInfo<$WeightLogsTable, WeightLogRow> {
   @override
@@ -7031,6 +7380,28 @@ class $RemindersTable extends Reminders
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _soundUriMeta = const VerificationMeta(
+    'soundUri',
+  );
+  @override
+  late final GeneratedColumn<String> soundUri = GeneratedColumn<String>(
+    'sound_uri',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _soundNameMeta = const VerificationMeta(
+    'soundName',
+  );
+  @override
+  late final GeneratedColumn<String> soundName = GeneratedColumn<String>(
+    'sound_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     createdAt,
@@ -7045,6 +7416,8 @@ class $RemindersTable extends Reminders
     onceDayKey,
     kind,
     enabled,
+    soundUri,
+    soundName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7131,6 +7504,18 @@ class $RemindersTable extends Reminders
         enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
       );
     }
+    if (data.containsKey('sound_uri')) {
+      context.handle(
+        _soundUriMeta,
+        soundUri.isAcceptableOrUnknown(data['sound_uri']!, _soundUriMeta),
+      );
+    }
+    if (data.containsKey('sound_name')) {
+      context.handle(
+        _soundNameMeta,
+        soundName.isAcceptableOrUnknown(data['sound_name']!, _soundNameMeta),
+      );
+    }
     return context;
   }
 
@@ -7192,6 +7577,14 @@ class $RemindersTable extends Reminders
         DriftSqlType.bool,
         data['${effectivePrefix}enabled'],
       )!,
+      soundUri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sound_uri'],
+      ),
+      soundName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sound_name'],
+      ),
     );
   }
 
@@ -7219,6 +7612,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
   final int? onceDayKey;
   final ReminderKind kind;
   final bool enabled;
+  final String? soundUri;
+  final String? soundName;
   const ReminderRow({
     required this.createdAt,
     required this.updatedAt,
@@ -7232,6 +7627,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     this.onceDayKey,
     required this.kind,
     required this.enabled,
+    this.soundUri,
+    this.soundName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7260,6 +7657,12 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
       );
     }
     map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || soundUri != null) {
+      map['sound_uri'] = Variable<String>(soundUri);
+    }
+    if (!nullToAbsent || soundName != null) {
+      map['sound_name'] = Variable<String>(soundName);
+    }
     return map;
   }
 
@@ -7279,6 +7682,12 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           : Value(onceDayKey),
       kind: Value(kind),
       enabled: Value(enabled),
+      soundUri: soundUri == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soundUri),
+      soundName: soundName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soundName),
     );
   }
 
@@ -7304,6 +7713,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
         serializer.fromJson<String>(json['kind']),
       ),
       enabled: serializer.fromJson<bool>(json['enabled']),
+      soundUri: serializer.fromJson<String?>(json['soundUri']),
+      soundName: serializer.fromJson<String?>(json['soundName']),
     );
   }
   @override
@@ -7326,6 +7737,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
         $RemindersTable.$converterkind.toJson(kind),
       ),
       'enabled': serializer.toJson<bool>(enabled),
+      'soundUri': serializer.toJson<String?>(soundUri),
+      'soundName': serializer.toJson<String?>(soundName),
     };
   }
 
@@ -7342,6 +7755,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     Value<int?> onceDayKey = const Value.absent(),
     ReminderKind? kind,
     bool? enabled,
+    Value<String?> soundUri = const Value.absent(),
+    Value<String?> soundName = const Value.absent(),
   }) => ReminderRow(
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -7355,6 +7770,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     onceDayKey: onceDayKey.present ? onceDayKey.value : this.onceDayKey,
     kind: kind ?? this.kind,
     enabled: enabled ?? this.enabled,
+    soundUri: soundUri.present ? soundUri.value : this.soundUri,
+    soundName: soundName.present ? soundName.value : this.soundName,
   );
   ReminderRow copyWithCompanion(RemindersCompanion data) {
     return ReminderRow(
@@ -7374,6 +7791,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           : this.onceDayKey,
       kind: data.kind.present ? data.kind.value : this.kind,
       enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      soundUri: data.soundUri.present ? data.soundUri.value : this.soundUri,
+      soundName: data.soundName.present ? data.soundName.value : this.soundName,
     );
   }
 
@@ -7391,7 +7810,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           ..write('weekdaysMask: $weekdaysMask, ')
           ..write('onceDayKey: $onceDayKey, ')
           ..write('kind: $kind, ')
-          ..write('enabled: $enabled')
+          ..write('enabled: $enabled, ')
+          ..write('soundUri: $soundUri, ')
+          ..write('soundName: $soundName')
           ..write(')'))
         .toString();
   }
@@ -7410,6 +7831,8 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
     onceDayKey,
     kind,
     enabled,
+    soundUri,
+    soundName,
   );
   @override
   bool operator ==(Object other) =>
@@ -7426,7 +7849,9 @@ class ReminderRow extends DataClass implements Insertable<ReminderRow> {
           other.weekdaysMask == this.weekdaysMask &&
           other.onceDayKey == this.onceDayKey &&
           other.kind == this.kind &&
-          other.enabled == this.enabled);
+          other.enabled == this.enabled &&
+          other.soundUri == this.soundUri &&
+          other.soundName == this.soundName);
 }
 
 class RemindersCompanion extends UpdateCompanion<ReminderRow> {
@@ -7442,6 +7867,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
   final Value<int?> onceDayKey;
   final Value<ReminderKind> kind;
   final Value<bool> enabled;
+  final Value<String?> soundUri;
+  final Value<String?> soundName;
   const RemindersCompanion({
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -7455,6 +7882,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     this.onceDayKey = const Value.absent(),
     this.kind = const Value.absent(),
     this.enabled = const Value.absent(),
+    this.soundUri = const Value.absent(),
+    this.soundName = const Value.absent(),
   });
   RemindersCompanion.insert({
     required int createdAt,
@@ -7469,6 +7898,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     this.onceDayKey = const Value.absent(),
     required ReminderKind kind,
     this.enabled = const Value.absent(),
+    this.soundUri = const Value.absent(),
+    this.soundName = const Value.absent(),
   }) : createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
        title = Value(title),
@@ -7489,6 +7920,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     Expression<int>? onceDayKey,
     Expression<String>? kind,
     Expression<bool>? enabled,
+    Expression<String>? soundUri,
+    Expression<String>? soundName,
   }) {
     return RawValuesInsertable({
       if (createdAt != null) 'created_at': createdAt,
@@ -7503,6 +7936,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
       if (onceDayKey != null) 'once_day_key': onceDayKey,
       if (kind != null) 'kind': kind,
       if (enabled != null) 'enabled': enabled,
+      if (soundUri != null) 'sound_uri': soundUri,
+      if (soundName != null) 'sound_name': soundName,
     });
   }
 
@@ -7519,6 +7954,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     Value<int?>? onceDayKey,
     Value<ReminderKind>? kind,
     Value<bool>? enabled,
+    Value<String?>? soundUri,
+    Value<String?>? soundName,
   }) {
     return RemindersCompanion(
       createdAt: createdAt ?? this.createdAt,
@@ -7533,6 +7970,8 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
       onceDayKey: onceDayKey ?? this.onceDayKey,
       kind: kind ?? this.kind,
       enabled: enabled ?? this.enabled,
+      soundUri: soundUri ?? this.soundUri,
+      soundName: soundName ?? this.soundName,
     );
   }
 
@@ -7579,6 +8018,12 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
     if (enabled.present) {
       map['enabled'] = Variable<bool>(enabled.value);
     }
+    if (soundUri.present) {
+      map['sound_uri'] = Variable<String>(soundUri.value);
+    }
+    if (soundName.present) {
+      map['sound_name'] = Variable<String>(soundName.value);
+    }
     return map;
   }
 
@@ -7596,7 +8041,9 @@ class RemindersCompanion extends UpdateCompanion<ReminderRow> {
           ..write('weekdaysMask: $weekdaysMask, ')
           ..write('onceDayKey: $onceDayKey, ')
           ..write('kind: $kind, ')
-          ..write('enabled: $enabled')
+          ..write('enabled: $enabled, ')
+          ..write('soundUri: $soundUri, ')
+          ..write('soundName: $soundName')
           ..write(')'))
         .toString();
   }
@@ -12054,6 +12501,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DailyNutritionGoalsTable(this);
   late final $WaterLogsTable waterLogs = $WaterLogsTable(this);
   late final $DailyStepsTable dailySteps = $DailyStepsTable(this);
+  late final $StepEntriesTable stepEntries = $StepEntriesTable(this);
   late final $WeightLogsTable weightLogs = $WeightLogsTable(this);
   late final $BodyMeasurementsTable bodyMeasurements = $BodyMeasurementsTable(
     this,
@@ -12112,6 +12560,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_water_logs_day',
     'CREATE INDEX idx_water_logs_day ON water_logs (day_key)',
   );
+  late final Index idxStepEntriesDay = Index(
+    'idx_step_entries_day',
+    'CREATE INDEX idx_step_entries_day ON step_entries (day_key)',
+  );
   late final Index idxWeightLogsDay = Index(
     'idx_weight_logs_day',
     'CREATE INDEX idx_weight_logs_day ON weight_logs (day_key)',
@@ -12160,6 +12612,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyNutritionGoals,
     waterLogs,
     dailySteps,
+    stepEntries,
     weightLogs,
     bodyMeasurements,
     userNutritionProfile,
@@ -12181,6 +12634,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxFoodEntriesTemplate,
     idxFoodEntriesTitle,
     idxWaterLogsDay,
+    idxStepEntriesDay,
     idxWeightLogsDay,
     idxBodyMeasurementsTypeDay,
     idxBodyMeasurementsDay,
@@ -15998,6 +16452,209 @@ typedef $$DailyStepsTableProcessedTableManager =
       DailyStepsRow,
       PrefetchHooks Function()
     >;
+typedef $$StepEntriesTableCreateCompanionBuilder =
+    StepEntriesCompanion Function({
+      required int createdAt,
+      required int updatedAt,
+      Value<int> id,
+      required int dayKey,
+      required int steps,
+    });
+typedef $$StepEntriesTableUpdateCompanionBuilder =
+    StepEntriesCompanion Function({
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> id,
+      Value<int> dayKey,
+      Value<int> steps,
+    });
+
+class $$StepEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $StepEntriesTable> {
+  $$StepEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get steps => $composableBuilder(
+    column: $table.steps,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StepEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StepEntriesTable> {
+  $$StepEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get steps => $composableBuilder(
+    column: $table.steps,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StepEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StepEntriesTable> {
+  $$StepEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<int> get steps =>
+      $composableBuilder(column: $table.steps, builder: (column) => column);
+}
+
+class $$StepEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StepEntriesTable,
+          StepEntryRow,
+          $$StepEntriesTableFilterComposer,
+          $$StepEntriesTableOrderingComposer,
+          $$StepEntriesTableAnnotationComposer,
+          $$StepEntriesTableCreateCompanionBuilder,
+          $$StepEntriesTableUpdateCompanionBuilder,
+          (
+            StepEntryRow,
+            BaseReferences<_$AppDatabase, $StepEntriesTable, StepEntryRow>,
+          ),
+          StepEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$StepEntriesTableTableManager(_$AppDatabase db, $StepEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StepEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StepEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StepEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<int> dayKey = const Value.absent(),
+                Value<int> steps = const Value.absent(),
+              }) => StepEntriesCompanion(
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                id: id,
+                dayKey: dayKey,
+                steps: steps,
+              ),
+          createCompanionCallback:
+              ({
+                required int createdAt,
+                required int updatedAt,
+                Value<int> id = const Value.absent(),
+                required int dayKey,
+                required int steps,
+              }) => StepEntriesCompanion.insert(
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                id: id,
+                dayKey: dayKey,
+                steps: steps,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StepEntriesTable, StepEntryRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StepEntriesTable,
+                    StepEntryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StepEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StepEntriesTable,
+      StepEntryRow,
+      $$StepEntriesTableFilterComposer,
+      $$StepEntriesTableOrderingComposer,
+      $$StepEntriesTableAnnotationComposer,
+      $$StepEntriesTableCreateCompanionBuilder,
+      $$StepEntriesTableUpdateCompanionBuilder,
+      (
+        StepEntryRow,
+        BaseReferences<_$AppDatabase, $StepEntriesTable, StepEntryRow>,
+      ),
+      StepEntryRow,
+      PrefetchHooks Function()
+    >;
 typedef $$WeightLogsTableCreateCompanionBuilder =
     WeightLogsCompanion Function({
       required int createdAt,
@@ -16773,6 +17430,8 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<int?> onceDayKey,
       required ReminderKind kind,
       Value<bool> enabled,
+      Value<String?> soundUri,
+      Value<String?> soundName,
     });
 typedef $$RemindersTableUpdateCompanionBuilder =
     RemindersCompanion Function({
@@ -16788,6 +17447,8 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<int?> onceDayKey,
       Value<ReminderKind> kind,
       Value<bool> enabled,
+      Value<String?> soundUri,
+      Value<String?> soundName,
     });
 
 class $$RemindersTableFilterComposer
@@ -16860,6 +17521,16 @@ class $$RemindersTableFilterComposer
     column: $table.enabled,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get soundUri => $composableBuilder(
+    column: $table.soundUri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get soundName => $composableBuilder(
+    column: $table.soundName,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$RemindersTableOrderingComposer
@@ -16930,6 +17601,16 @@ class $$RemindersTableOrderingComposer
     column: $table.enabled,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get soundUri => $composableBuilder(
+    column: $table.soundUri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get soundName => $composableBuilder(
+    column: $table.soundName,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -16980,6 +17661,12 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<bool> get enabled =>
       $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get soundUri =>
+      $composableBuilder(column: $table.soundUri, builder: (column) => column);
+
+  GeneratedColumn<String> get soundName =>
+      $composableBuilder(column: $table.soundName, builder: (column) => column);
 }
 
 class $$RemindersTableTableManager
@@ -17025,6 +17712,8 @@ class $$RemindersTableTableManager
                 Value<int?> onceDayKey = const Value.absent(),
                 Value<ReminderKind> kind = const Value.absent(),
                 Value<bool> enabled = const Value.absent(),
+                Value<String?> soundUri = const Value.absent(),
+                Value<String?> soundName = const Value.absent(),
               }) => RemindersCompanion(
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -17038,6 +17727,8 @@ class $$RemindersTableTableManager
                 onceDayKey: onceDayKey,
                 kind: kind,
                 enabled: enabled,
+                soundUri: soundUri,
+                soundName: soundName,
               ),
           createCompanionCallback:
               ({
@@ -17053,6 +17744,8 @@ class $$RemindersTableTableManager
                 Value<int?> onceDayKey = const Value.absent(),
                 required ReminderKind kind,
                 Value<bool> enabled = const Value.absent(),
+                Value<String?> soundUri = const Value.absent(),
+                Value<String?> soundName = const Value.absent(),
               }) => RemindersCompanion.insert(
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -17066,6 +17759,8 @@ class $$RemindersTableTableManager
                 onceDayKey: onceDayKey,
                 kind: kind,
                 enabled: enabled,
+                soundUri: soundUri,
+                soundName: soundName,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -20034,6 +20729,8 @@ class $AppDatabaseManager {
       $$WaterLogsTableTableManager(_db, _db.waterLogs);
   $$DailyStepsTableTableManager get dailySteps =>
       $$DailyStepsTableTableManager(_db, _db.dailySteps);
+  $$StepEntriesTableTableManager get stepEntries =>
+      $$StepEntriesTableTableManager(_db, _db.stepEntries);
   $$WeightLogsTableTableManager get weightLogs =>
       $$WeightLogsTableTableManager(_db, _db.weightLogs);
   $$BodyMeasurementsTableTableManager get bodyMeasurements =>

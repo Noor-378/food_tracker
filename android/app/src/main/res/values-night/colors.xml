@@ -12,4 +12,6 @@
     <color name="widget_warning">#FFCC80</color>
     <color name="widget_steps">#CE93D8</color>
     <color name="widget_success">#A5D6A7</color>
+    <color name="widget_water">#81D4FA</color>
+    <color name="widget_water_container">#173A4D</color>
 </resources>

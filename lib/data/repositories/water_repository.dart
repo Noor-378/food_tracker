@@ -35,6 +35,30 @@ class WaterRepository {
     return id;
   }
 
+  Future<int> addAll(List<(int, DateTime)> items) async {
+    for (final (amountMl, _) in items) {
+      if (amountMl <= 0 || amountMl > maxSingleAmountMl) {
+        throw ArgumentError.value(amountMl, 'amountMl', 'Must be between 1 and $maxSingleAmountMl');
+      }
+    }
+    if (items.isEmpty) return 0;
+    final now = toEpochMillis(_clock());
+    await _database.batch((batch) {
+      batch.insertAll(_database.waterLogs, [
+        for (final (amountMl, at) in items)
+          WaterLogsCompanion.insert(
+            amountMl: amountMl,
+            loggedAt: toEpochMillis(at),
+            dayKey: DayKey.fromDate(at),
+            createdAt: now,
+            updatedAt: now,
+          ),
+      ]);
+    });
+    _notifier.notify(DataChange.water);
+    return items.length;
+  }
+
   Future<bool> delete(int id) async {
     final removed = await (_database.delete(_database.waterLogs)..where((row) => row.id.equals(id))).go();
     if (removed > 0) _notifier.notify(DataChange.water);

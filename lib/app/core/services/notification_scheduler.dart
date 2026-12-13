@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -8,10 +11,31 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../data/models/reminder.dart';
 
 class NotificationChannelText {
-  const NotificationChannelText({required this.name, required this.description});
+  const NotificationChannelText({required this.name, required this.description, this.soundUri});
+
+  static const String defaultChannelId = 'reminders';
+  static const String soundChannelPrefix = 'reminders_sound_';
 
   final String name;
   final String description;
+  final String? soundUri;
+
+  String get channelId {
+    final sound = soundUri;
+    if (sound == null || sound.isEmpty) return defaultChannelId;
+    return '$soundChannelPrefix${sha1.convert(utf8.encode(sound)).toString().substring(0, 12)}';
+  }
+
+  static bool isReminderChannel(String id) => id == defaultChannelId || id.startsWith(soundChannelPrefix);
+
+  factory NotificationChannelText.forSound({required String name, required String description, ReminderSound? sound}) {
+    final label = sound?.name.trim() ?? '';
+    return NotificationChannelText(
+      name: sound == null || label.isEmpty ? name : '$name · $label',
+      description: description,
+      soundUri: sound?.uri,
+    );
+  }
 }
 
 typedef NotificationTapHandler = void Function(String? payload);
@@ -29,6 +53,8 @@ abstract class NotificationScheduler {
 
   Future<void> cancel(int id);
 
+  Future<void> removeUnusedChannels(Set<String> activeChannelIds);
+
   Future<Set<int>> pendingIds();
 
   Future<String?> launchPayload();
@@ -37,8 +63,6 @@ abstract class NotificationScheduler {
 class LocalNotificationScheduler implements NotificationScheduler {
   LocalNotificationScheduler({FlutterLocalNotificationsPlugin? plugin})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
-
-  static const String channelId = 'reminders';
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -105,13 +129,15 @@ class LocalNotificationScheduler implements NotificationScheduler {
       scheduledDate: tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          channelId,
+          channel.channelId,
           channel.name,
           channelDescription: channel.description,
           importance: Importance.high,
           priority: Priority.high,
+          playSound: true,
+          sound: channel.soundUri == null ? null : UriAndroidNotificationSound(channel.soundUri!),
         ),
-        iOS: const DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(sound: channel.soundUri),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       title: notification.title,
@@ -127,6 +153,18 @@ class LocalNotificationScheduler implements NotificationScheduler {
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
+
+  @override
+  Future<void> removeUnusedChannels(Set<String> activeChannelIds) async {
+    final android = _android;
+    if (!Platform.isAndroid || android == null) return;
+    final channels = await android.getNotificationChannels() ?? const <AndroidNotificationChannel>[];
+    for (final channel in channels) {
+      if (channel.id.startsWith(NotificationChannelText.soundChannelPrefix) && !activeChannelIds.contains(channel.id)) {
+        await android.deleteNotificationChannel(channelId: channel.id);
+      }
+    }
+  }
 
   @override
   Future<Set<int>> pendingIds() async =>

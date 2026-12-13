@@ -20,9 +20,9 @@ class DeviceHomeWidgetGateway implements HomeWidgetGateway {
 
   @override
   Future<void> save(Map<String, String> data) async {
-    for (final entry in data.entries) {
-      await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
-    }
+    await Future.wait([
+      for (final entry in data.entries) HomeWidget.saveWidgetData<String>(entry.key, entry.value),
+    ]);
   }
 
   @override

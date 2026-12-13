@@ -166,6 +166,18 @@ void main() {
     expect(gateway.lastConfig!.toMap()['congratsTitle'], 'You did it');
   });
 
+  test('today\'s manual steps are sent to the device for the widget and notification', () async {
+    final (service, gateway, environment) = await startService();
+    await service.setEnabled(true);
+    expect(gateway.lastConfig!.manualSteps, 0);
+    await environment.steps.addManual(const StepEntry(dayKey: testToday, steps: 2500));
+    await environment.steps.addManual(const StepEntry(dayKey: 20261210, steps: 999));
+    await pumpEventQueue();
+    expect(gateway.lastConfig!.manualDay, testToday);
+    expect(gateway.lastConfig!.manualSteps, 2500);
+    expect(gateway.lastConfig!.toMap()['manualSteps'], 2500);
+  });
+
   test('an invalid goal is refused', () async {
     final (service, _, _) = await startService();
     expect(await service.saveGoal(10), StepsActionResult.failed);

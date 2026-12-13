@@ -25,16 +25,18 @@ class _FakeHomeWidgetGateway implements HomeWidgetGateway {
   final bool isSupported;
 
   final List<Map<String, String>> saved = [];
+  final Map<String, String> stored = {};
   final List<List<DateTime>> scheduled = [];
   int refreshes = 0;
   bool failOnSave = false;
 
-  Map<String, String> get last => saved.last;
+  Map<String, String> get last => stored;
 
   @override
   Future<void> save(Map<String, String> data) async {
     if (failOnSave) throw StateError('widget storage unavailable');
     saved.add(Map.of(data));
+    stored.addAll(data);
   }
 
   @override
@@ -171,6 +173,24 @@ void main() {
 
     expect(gateway.last[HomeWidgetData.caloriesValue], '320');
     expect(service.lastData, gateway.last);
+    expect(gateway.saved.last, {
+      HomeWidgetData.caloriesValue: '320',
+      HomeWidgetData.valueOf(NutrientKey.protein): '5 g',
+    });
+  });
+
+  test('refreshing without changes sends nothing and schedules midnights once', () async {
+    final environment = await TestEnvironment.create();
+    final (service, gateway) = await startService(environment);
+    final saves = gateway.saved.length;
+    final refreshes = gateway.refreshes;
+
+    await service.refresh();
+    await service.refresh();
+
+    expect(gateway.saved, hasLength(saves));
+    expect(gateway.refreshes, refreshes);
+    expect(gateway.scheduled, hasLength(1));
   });
 
   test('the widget is refreshed just after each of the next 7 midnights', () async {

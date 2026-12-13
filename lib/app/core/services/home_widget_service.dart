@@ -38,6 +38,7 @@ class HomeWidgetService extends GetxService with WidgetsBindingObserver {
   bool _refreshAgain = false;
   StreamSubscription<DataChange>? _subscription;
   Map<String, String>? lastData;
+  int? _scheduledFor;
 
   Future<void> start() async {
     if (_started || !_gateway.isSupported) return;
@@ -79,10 +80,20 @@ class HomeWidgetService extends GetxService with WidgetsBindingObserver {
         appLanguage: _settings.language,
         color: _settings.mainColor,
       );
-      await _gateway.save(data);
-      await _gateway.refresh();
-      await _gateway.scheduleRefreshes(nextMidnights(now));
+      final previous = lastData;
+      final changed = {
+        for (final entry in data.entries)
+          if (previous == null || previous[entry.key] != entry.value) entry.key: entry.value,
+      };
+      if (changed.isNotEmpty) {
+        await _gateway.save(changed);
+        await _gateway.refresh();
+      }
       lastData = data;
+      if (_scheduledFor != day) {
+        await _gateway.scheduleRefreshes(nextMidnights(now));
+        _scheduledFor = day;
+      }
     } catch (error, stackTrace) {
       AppLogger.error(source: 'HomeWidgetService', function: 'refresh', error: error, stackTrace: stackTrace);
     }

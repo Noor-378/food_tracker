@@ -49,6 +49,8 @@ class ReminderService extends GetxService with WidgetsBindingObserver {
   bool _syncAgain = false;
   StreamSubscription<DataChange>? _subscription;
   ReminderSyncResult? lastResult;
+  final Map<int, String> _scheduled = {};
+  String? _scheduledZone;
 
   bool get isReady => _ready;
 
@@ -123,14 +125,28 @@ class ReminderService extends GetxService with WidgetsBindingObserver {
       final pending = await _scheduler.pendingIds();
       for (final id in pending.difference(wanted)) {
         await _scheduler.cancel(id);
+        _scheduled.remove(id);
       }
-      final channel = NotificationChannelText(
-        name: 'reminders_channel_name'.tr,
-        description: 'reminders_channel_description'.tr,
-      );
+      if (_scheduledZone != zone) {
+        _scheduled.clear();
+        _scheduledZone = zone;
+      }
+      final name = 'reminders_channel_name'.tr;
+      final description = 'reminders_channel_description'.tr;
+      final channels = <String, NotificationChannelText>{};
+      var written = 0;
       for (final notification in plan.notifications) {
+        final candidate = NotificationChannelText.forSound(name: name, description: description, sound: notification.sound);
+        final channel = channels.putIfAbsent(candidate.channelId, () => candidate);
+        final signature = signatureOf(notification, channel);
+        if (pending.contains(notification.id) && _scheduled[notification.id] == signature) continue;
+        _scheduled.remove(notification.id);
         await _scheduler.schedule(notification, channel);
+        _scheduled[notification.id] = signature;
+        written++;
       }
+      rescheduled = written;
+      await _scheduler.removeUnusedChannels(channels.keys.toSet());
       return lastResult = ReminderSyncResult(
         scheduled: plan.notifications.length,
         skipped: plan.skipped,
@@ -141,6 +157,27 @@ class ReminderService extends GetxService with WidgetsBindingObserver {
       AppLogger.error(source: 'ReminderService', function: 'sync', error: error, stackTrace: stackTrace);
       return lastResult = const ReminderSyncResult(failed: true);
     }
+  }
+
+  int rescheduled = 0;
+
+  static String signatureOf(PlannedNotification notification, NotificationChannelText channel) {
+    final at = notification.firstAt;
+    final when = switch (notification.match) {
+      NotificationMatch.none => at.toIso8601String(),
+      NotificationMatch.time => '${at.hour}:${at.minute}',
+      NotificationMatch.dayOfWeekAndTime => '${at.weekday} ${at.hour}:${at.minute}',
+    };
+    return [
+      notification.match.name,
+      when,
+      notification.title,
+      notification.body ?? '',
+      notification.payload,
+      channel.channelId,
+      channel.name,
+      channel.description,
+    ].join('\u0000');
   }
 
   Future<bool> areEnabled() async {
@@ -157,7 +194,10 @@ class ReminderService extends GetxService with WidgetsBindingObserver {
     try {
       await start();
       final granted = await _scheduler.requestPermission();
-      if (granted) await sync();
+      if (granted) {
+        _scheduled.clear();
+        await sync();
+      }
       return granted;
     } catch (error, stackTrace) {
       AppLogger.error(source: 'ReminderService', function: 'requestPermission', error: error, stackTrace: stackTrace);

@@ -118,6 +118,7 @@ void main() {
     final file = File('${directory.path}/legacy.sqlite');
     final legacy = AppDatabase(NativeDatabase(file));
     await legacy.customStatement('DROP TABLE daily_steps');
+    await legacy.customStatement('DROP TABLE step_entries');
     await legacy.customStatement('PRAGMA user_version = 1');
     await legacy.close();
 
@@ -127,6 +128,73 @@ void main() {
     await upgradedRepository.merge({20261211: 321});
     expect(await upgradedRepository.stepsForDay(20261211), 321);
     final version = await upgraded.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.first, 2);
+    expect(version.data.values.first, 4);
+    expect(await upgradedRepository.addManual(const StepEntry(dayKey: 20261211, steps: 50)), greaterThan(0));
+  });
+
+  test('upgrading a version 2 database creates the manual records table', () async {
+    final directory = Directory.systemTemp.createTempSync('food_tracker_migration_v2_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/v2.sqlite');
+    final legacy = AppDatabase(NativeDatabase(file));
+    await StepsRepository(legacy, DataChangeNotifier()).merge({20261210: 700});
+    await legacy.customStatement('DROP TABLE step_entries');
+    await legacy.customStatement('PRAGMA user_version = 2');
+    await legacy.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    final upgradedRepository = StepsRepository(upgraded, DataChangeNotifier(), clock: () => DateTime(2026, 12, 11, 9));
+    await upgradedRepository.addManual(const StepEntry(dayKey: 20261210, steps: 300));
+    expect(await upgradedRepository.stepsForDay(20261210), 1000);
+    final indexes = await upgraded.customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_step_entries_day'").get();
+    expect(indexes, hasLength(1));
+  });
+
+  group('manual records', () {
+    test('are added on top of the sensor count for their day', () async {
+      await repository.merge({20261210: 4000});
+      await repository.addManual(const StepEntry(dayKey: 20261210, steps: 1500));
+      await repository.addManual(const StepEntry(dayKey: 20261210, steps: 500));
+      await repository.addManual(const StepEntry(dayKey: 20261208, steps: 900));
+      expect(await repository.deviceStepsForDay(20261210), 4000);
+      expect(await repository.manualStepsForDay(20261210), 2000);
+      expect(await repository.stepsForDay(20261210), 6000);
+      expect(await repository.dailyTotals(20261201, 20261211), const [
+        DailyValue(20261208, 900),
+        DailyValue(20261210, 6000),
+      ]);
+    });
+
+    test('sensor syncs never overwrite manual records', () async {
+      await repository.addManual(const StepEntry(dayKey: 20261211, steps: 3000));
+      await repository.merge({20261211: 200});
+      expect(await repository.stepsForDay(20261211), 3200);
+    });
+
+    test('are listed newest day first and can be deleted and restored', () async {
+      final older = await repository.addManual(const StepEntry(dayKey: 20261201, steps: 100));
+      final newer = await repository.addManual(const StepEntry(dayKey: 20261210, steps: 200));
+      final entries = await repository.manualEntries();
+      expect(entries.map((entry) => entry.id), [newer, older]);
+      await pumpEventQueue();
+      changes.clear();
+
+      expect(await repository.deleteManual(newer), isTrue);
+      expect(await repository.manualStepsForDay(20261210), 0);
+      await repository.addManual(entries.first);
+      expect(await repository.manualStepsForDay(20261210), 200);
+      expect((await repository.manualEntries()).first.id, newer);
+      await pumpEventQueue();
+      expect(changes, [DataChange.steps, DataChange.steps]);
+    });
+
+    test('reject invalid counts and future days', () async {
+      expect(() => repository.addManual(const StepEntry(dayKey: 20261211, steps: 0)), throwsArgumentError);
+      expect(() => repository.addManual(const StepEntry(dayKey: 20261211, steps: 100001)), throwsArgumentError);
+      expect(() => repository.addManual(const StepEntry(dayKey: 20261212, steps: 10)), throwsArgumentError);
+      expect(() => repository.addManual(const StepEntry(dayKey: 20261340, steps: 10)), throwsArgumentError);
+      expect(await repository.manualEntries(), isEmpty);
+    });
   });
 }

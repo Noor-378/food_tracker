@@ -22,10 +22,13 @@ import '../core/services/csv_export_service.dart';
 import '../core/services/file_transfer_gateway.dart';
 import '../core/services/home_widget_gateway.dart';
 import '../core/services/home_widget_service.dart';
+import '../core/services/water_widget_gateway.dart';
+import '../core/services/water_widget_service.dart';
 import '../core/services/image_storage_service.dart';
 import '../core/services/maintenance_service.dart';
 import '../core/services/notification_scheduler.dart';
 import '../core/services/reminder_service.dart';
+import '../core/services/reminder_sound_gateway.dart';
 import '../core/services/settings_service.dart';
 import '../core/services/steps_gateway.dart';
 import '../core/services/steps_service.dart';
@@ -39,10 +42,14 @@ class InitialBinding extends Bindings {
     FileTransferGateway? transfers,
     HomeWidgetGateway? homeWidgets,
     StepsGateway? steps,
+    ReminderSoundGateway? sounds,
+    WaterWidgetGateway? waterWidgets,
   })  : scheduler = scheduler ?? LocalNotificationScheduler(),
         transfers = transfers ?? DeviceFileTransferGateway(),
         homeWidgets = homeWidgets ?? DeviceHomeWidgetGateway(),
-        steps = steps ?? DeviceStepsGateway();
+        steps = steps ?? DeviceStepsGateway(),
+        sounds = sounds ?? DeviceReminderSoundGateway(),
+        waterWidgets = waterWidgets ?? DeviceWaterWidgetGateway();
 
   final AppDatabase database;
   final SettingsService settings;
@@ -51,6 +58,8 @@ class InitialBinding extends Bindings {
   final FileTransferGateway transfers;
   final HomeWidgetGateway homeWidgets;
   final StepsGateway steps;
+  final ReminderSoundGateway sounds;
+  final WaterWidgetGateway waterWidgets;
 
   @override
   void dependencies() {
@@ -64,8 +73,10 @@ class InitialBinding extends Bindings {
       fenix: true,
     );
     registerReminderService(scheduler);
+    Get.put<ReminderSoundGateway>(sounds, permanent: true);
     registerTransferServices(transfers);
     registerHomeWidgetService(homeWidgets);
+    registerWaterWidgetService(waterWidgets);
     registerStepsService(steps);
   }
 
@@ -77,6 +88,21 @@ class InitialBinding extends Bindings {
         gateway: Get.find<StepsGateway>(),
         settingsService: Get.find<SettingsService>(),
         notifier: Get.find<DataChangeNotifier>(),
+        clock: clock,
+      ),
+      fenix: true,
+    );
+  }
+
+  static void registerWaterWidgetService(WaterWidgetGateway gateway, {DateTime Function()? clock}) {
+    Get.put<WaterWidgetGateway>(gateway, permanent: true);
+    Get.lazyPut<WaterWidgetService>(
+      () => WaterWidgetService(
+        water: Get.find<WaterRepository>(),
+        appSettings: Get.find<AppSettingsRepository>(),
+        settings: Get.find<SettingsService>(),
+        notifier: Get.find<DataChangeNotifier>(),
+        gateway: Get.find<WaterWidgetGateway>(),
         clock: clock,
       ),
       fenix: true,

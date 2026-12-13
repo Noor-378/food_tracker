@@ -24,6 +24,7 @@ class StepsController extends GetxController {
   static const String todayId = 'steps_today';
   static const String historyId = 'steps_history';
   static const String settingsId = 'steps_settings';
+  static const String manualId = 'steps_manual';
   static const List<ChartRange> ranges = [ChartRange.week, ChartRange.month, ChartRange.quarter];
 
   final StepsService _service;
@@ -35,6 +36,9 @@ class StepsController extends GetxController {
   bool isLoading = true;
   String? errorKey;
   int _storedToday = 0;
+  int _manualToday = 0;
+  List<StepEntry> manualEntries = const [];
+  bool isSavingManual = false;
   ChartRange range = ChartRange.week;
   StepsStats stats = StepsStats.empty;
   StreamSubscription<void>? _serviceSubscription;
@@ -52,7 +56,7 @@ class StepsController extends GetxController {
 
   bool get needsPermission => settings.enabled && status.supported && !status.permissionGranted;
 
-  int get todaySteps => math.max(_storedToday, _service.liveStepsFor(dayKey) ?? 0);
+  int get todaySteps => math.max(_storedToday, _service.liveStepsFor(dayKey) ?? 0) + _manualToday;
 
   StepsProgress get progress => StepsProgress(steps: todaySteps, goal: settings.goal);
 
@@ -88,9 +92,15 @@ class StepsController extends GetxController {
   Future<void> loadToday() async {
     final generation = ++_todayGeneration;
     try {
-      final steps = await _repository.stepsForDay(dayKey);
+      final (device, manual, entries) = await (
+        _repository.deviceStepsForDay(dayKey),
+        _repository.manualStepsForDay(dayKey),
+        _repository.manualEntries(),
+      ).wait;
       if (generation != _todayGeneration) return;
-      _storedToday = steps;
+      _storedToday = device;
+      _manualToday = manual;
+      manualEntries = entries;
       errorKey = null;
     } catch (error, stackTrace) {
       AppLogger.error(source: 'StepsController', function: 'loadToday', error: error, stackTrace: stackTrace);
@@ -98,7 +108,7 @@ class StepsController extends GetxController {
     } finally {
       if (generation == _todayGeneration) {
         isLoading = false;
-        update([todayId, settingsId]);
+        update([todayId, settingsId, manualId]);
       }
     }
   }
@@ -167,6 +177,61 @@ class StepsController extends GetxController {
     await loadHistory();
     update([todayId]);
     return result == StepsActionResult.done;
+  }
+
+  Future<bool> addManual({required int dayKey, required int steps}) async {
+    if (isSavingManual) return false;
+    if (!StepEntry.isValidSteps(steps)) {
+      AppFeedback.error('validation_steps_manual'.tr);
+      return false;
+    }
+    if (dayKey > DayKey.today(now: _clock())) {
+      AppFeedback.error('validation_steps_future'.tr);
+      return false;
+    }
+    isSavingManual = true;
+    update([manualId]);
+    try {
+      await _repository.addManual(StepEntry(dayKey: dayKey, steps: steps));
+      AppFeedback.success('steps_manual_added'.tr);
+      return true;
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'StepsController', function: 'addManual', error: error, stackTrace: stackTrace);
+      AppFeedback.error('error_database'.tr);
+      return false;
+    } finally {
+      isSavingManual = false;
+      update([manualId]);
+    }
+  }
+
+  Future<bool> deleteManual(StepEntry entry) async {
+    final id = entry.id;
+    if (id == null) return false;
+    try {
+      final removed = await _repository.deleteManual(id);
+      if (removed) {
+        AppFeedback.withAction(
+          message: 'feedback_deleted'.tr,
+          actionLabel: 'action_undo'.tr,
+          onAction: () => undoDeleteManual(entry),
+        );
+      }
+      return removed;
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'StepsController', function: 'deleteManual', error: error, stackTrace: stackTrace);
+      AppFeedback.error('error_database'.tr);
+      return false;
+    }
+  }
+
+  Future<void> undoDeleteManual(StepEntry entry) async {
+    try {
+      await _repository.addManual(entry);
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'StepsController', function: 'undoDeleteManual', error: error, stackTrace: stackTrace);
+      AppFeedback.error('error_database'.tr);
+    }
   }
 
   void _report(StepsActionResult result, {String? success}) {

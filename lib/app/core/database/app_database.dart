@@ -19,6 +19,7 @@ part 'app_database.g.dart';
     DailyNutritionGoals,
     WaterLogs,
     DailySteps,
+    StepEntries,
     WeightLogs,
     BodyMeasurements,
     UserNutritionProfile,
@@ -45,7 +46,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -55,6 +56,19 @@ class AppDatabase extends _$AppDatabase {
         },
         onUpgrade: (migrator, from, to) async {
           if (from < 2) await migrator.createTable(dailySteps);
+          if (from < 3) {
+            await migrator.createTable(stepEntries);
+            await customStatement('CREATE INDEX IF NOT EXISTS idx_step_entries_day ON step_entries (day_key)');
+          }
+          if (from < 4) {
+            final existing = {
+              for (final row in await customSelect('PRAGMA table_info(${reminders.actualTableName})').get())
+                row.read<String>('name'),
+            };
+            for (final column in [reminders.soundUri, reminders.soundName]) {
+              if (!existing.contains(column.name)) await migrator.addColumn(reminders, column);
+            }
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

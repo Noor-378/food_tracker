@@ -10,6 +10,7 @@ import 'package:food_tracker/app/core/services/backup_service.dart';
 import 'package:food_tracker/app/core/services/csv_export_service.dart';
 import 'package:food_tracker/app/core/services/file_transfer_gateway.dart';
 import 'package:food_tracker/app/core/services/image_storage_service.dart';
+import 'package:food_tracker/app/core/services/reminder_sound_gateway.dart';
 import 'package:food_tracker/app/core/services/settings_service.dart';
 import 'package:food_tracker/app/localization/app_language.dart';
 import 'package:food_tracker/app/routes/app_pages.dart';
@@ -36,6 +37,7 @@ import 'package:get/get.dart';
 
 import 'fake_file_transfer_gateway.dart';
 import 'fake_notification_scheduler.dart';
+import 'fake_reminder_sound_gateway.dart';
 import 'fake_steps_gateway.dart';
 import 'test_app.dart';
 import 'test_database.dart';
@@ -90,11 +92,12 @@ class TestEnvironment {
   late final FastingRepository fasting = FastingRepository(database, notifier, clock: () => healthClock());
   late final ShoppingRepository shopping = ShoppingRepository(database, notifier, clock: () => testNow);
   late final StatisticsRepository statistics = StatisticsRepository(database);
-  late final StepsRepository steps = StepsRepository(database, notifier, clock: () => testNow);
+  late final StepsRepository steps = StepsRepository(database, notifier, clock: () => stepsClock());
   final FakeStepsGateway stepsGateway = FakeStepsGateway();
   DateTime Function() stepsClock = () => testNow;
   late final ReminderRepository reminders = ReminderRepository(database, notifier, clock: () => testNow);
   final FakeNotificationScheduler scheduler = FakeNotificationScheduler();
+  final FakeReminderSoundGateway sounds = FakeReminderSoundGateway();
   DateTime Function() reminderClock = DateTime.now;
   final FakeFileTransferGateway transfers = FakeFileTransferGateway();
   late final Directory transferDirectory = _temporaryDirectory('food_tracker_transfer_');
@@ -153,6 +156,7 @@ class _TestInitialBinding extends InitialBinding {
           images: environment.images,
           scheduler: environment.scheduler,
           transfers: environment.transfers,
+          sounds: environment.sounds,
         );
 
   final TestEnvironment environment;
@@ -181,6 +185,7 @@ class _TestInitialBinding extends InitialBinding {
     Get.put<StepsRepository>(environment.steps, permanent: true);
     InitialBinding.registerStepsService(environment.stepsGateway, clock: () => environment.stepsClock());
     InitialBinding.registerReminderService(environment.scheduler, clock: () => environment.reminderClock());
+    Get.put<ReminderSoundGateway>(environment.sounds, permanent: true);
     Get.put<FileTransferGateway>(environment.transfers, permanent: true);
     Get.put<BackupService>(environment.backupService, permanent: true);
     Get.put<CsvExportService>(environment.csvService, permanent: true);

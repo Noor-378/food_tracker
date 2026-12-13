@@ -12,6 +12,8 @@ class FakeNotificationScheduler implements NotificationScheduler {
   int requestCalls = 0;
   final Map<int, PlannedNotification> pending = {};
   final List<int> cancelled = [];
+  final List<Set<String>> keptChannels = [];
+  final Map<int, NotificationChannelText> channelOf = {};
   final List<PlannedNotification> scheduled = [];
   NotificationChannelText? lastChannel;
   NotificationTapHandler? onTap;
@@ -40,6 +42,7 @@ class FakeNotificationScheduler implements NotificationScheduler {
   Future<void> schedule(PlannedNotification notification, NotificationChannelText channel) async {
     if (failSchedule) throw StateError('alarm manager error');
     lastChannel = channel;
+    channelOf[notification.id] = channel;
     scheduled.add(notification);
     pending[notification.id] = notification;
   }
@@ -49,6 +52,9 @@ class FakeNotificationScheduler implements NotificationScheduler {
     cancelled.add(id);
     pending.remove(id);
   }
+
+  @override
+  Future<void> removeUnusedChannels(Set<String> activeChannelIds) async => keptChannels.add(activeChannelIds);
 
   @override
   Future<Set<int>> pendingIds() async => pending.keys.toSet();

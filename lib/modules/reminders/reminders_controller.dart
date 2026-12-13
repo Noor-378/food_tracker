@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../app/core/constants/app_enums.dart';
 import '../../app/core/services/app_logger.dart';
 import '../../app/core/services/reminder_service.dart';
+import '../../app/core/services/reminder_sound_gateway.dart';
 import '../../app/core/utils/app_formatters.dart';
 import '../../app/core/utils/day_key.dart';
 import '../../app/core/widgets/app_feedback.dart';
@@ -17,6 +18,7 @@ class RemindersController extends GetxController {
   RemindersController({
     required this._reminders,
     required this._service,
+    required this._sounds,
     required this._notifier,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
@@ -35,6 +37,7 @@ class RemindersController extends GetxController {
 
   final ReminderRepository _reminders;
   final ReminderService _service;
+  final ReminderSoundGateway _sounds;
   final DataChangeNotifier _notifier;
   final DateTime Function() _clock;
 
@@ -43,6 +46,7 @@ class RemindersController extends GetxController {
   List<Reminder> items = const [];
   bool? permissionGranted;
   int skipped = 0;
+  bool _soundsCleaned = false;
   StreamSubscription<DataChange>? _subscription;
   int _generation = 0;
 
@@ -67,6 +71,7 @@ class RemindersController extends GetxController {
       if (generation != _generation) return;
       items = loaded;
       errorKey = null;
+      unawaited(_cleanUnusedSounds(loaded));
     } catch (error, stackTrace) {
       AppLogger.error(source: 'RemindersController', function: 'load', error: error, stackTrace: stackTrace);
       if (generation == _generation) errorKey = 'error_database';
@@ -91,6 +96,19 @@ class RemindersController extends GetxController {
     skipped = _service.lastResult?.skipped ?? 0;
     update([permissionId]);
     if (!granted) AppFeedback.error('reminders_permission_denied'.tr);
+  }
+
+  Future<void> _cleanUnusedSounds(List<Reminder> reminders) async {
+    if (_soundsCleaned) return;
+    _soundsCleaned = true;
+    try {
+      await _sounds.cleanup({
+        for (final reminder in reminders)
+          if (reminder.sound != null) reminder.sound!.uri,
+      });
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'RemindersController', function: 'cleanUnusedSounds', error: error, stackTrace: stackTrace);
+    }
   }
 
   void _replace(Reminder reminder) {

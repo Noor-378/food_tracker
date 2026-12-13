@@ -25,4 +25,10 @@
     <string name="steps_congrats_title">تم تحقيق الهدف! 🎉</string>
     <string name="steps_goal_channel_name">تحقيق هدف الخطوات</string>
     <string name="steps_goal_channel_description">رسالة عند تحقيق هدف الخطوات اليومي</string>
+    <string name="water_widget_name">الماء</string>
+    <string name="water_widget_description">ماء اليوم مع أزرار إضافة سريعة</string>
+    <string name="water_title">الماء</string>
+    <string name="water_unit">مل</string>
+    <string name="water_remaining">متبقٍ {amount}</string>
+    <string name="water_reached">تم بلوغ الهدف اليومي!</string>
 </resources>

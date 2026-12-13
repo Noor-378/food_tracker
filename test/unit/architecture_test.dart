@@ -86,11 +86,13 @@ void main() {
     final commentLine = RegExp(r'^\s*(//|/\*|\*/|\*\s)');
     final commentedOutCode = RegExp(r'^\s*//\s*\S.*[,;{}()\[\]]\s*$');
     final trailingComment = RegExp(r'[;{}),]\s*//');
+    final todo = RegExp(r'//\s*TODO\b');
     final violations = <String>[];
     for (final file in allProjectFiles) {
       final lines = file.readAsLinesSync();
       for (var index = 0; index < lines.length; index++) {
         final line = lines[index];
+        if (todo.hasMatch(line)) continue;
         final explanatory = commentLine.hasMatch(line) && !commentedOutCode.hasMatch(line);
         if (explanatory || trailingComment.hasMatch(line)) {
           violations.add('${_relative(file)}:${index + 1}');

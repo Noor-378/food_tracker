@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../app/core/constants/app_enums.dart';
 import '../../app/core/services/app_logger.dart';
+import '../../app/core/services/reminder_sound_gateway.dart';
 import '../../app/core/utils/day_key.dart';
 import '../../app/core/widgets/app_feedback.dart';
 import '../../data/models/reminder.dart';
@@ -13,14 +14,17 @@ import '../../data/repositories/reminder_repository.dart';
 class ReminderFormController extends GetxController {
   ReminderFormController({
     required this._reminders,
+    required this._sounds,
     this.reminderId,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   static const String formId = 'form';
+  static const String soundId = 'sound';
   static const int defaultHour = 9;
 
   final ReminderRepository _reminders;
+  final ReminderSoundGateway _sounds;
   final int? reminderId;
   final DateTime Function() _clock;
 
@@ -38,12 +42,17 @@ class ReminderFormController extends GetxController {
   Set<int> weekdays = {};
   int? onceDayKey;
   bool enabled = true;
+  ReminderSound? sound;
+  ReminderSound? _savedSound;
+  bool soundSupported = false;
+  bool isSoundBusy = false;
 
   bool get isEditing => reminderId != null;
 
   @override
   void onInit() {
     super.onInit();
+    unawaited(_loadSoundSupport());
     final id = reminderId;
     if (id == null) {
       titleController.text = titleFor(kind);
@@ -71,6 +80,8 @@ class ReminderFormController extends GetxController {
         enabled = reminder.enabled;
         titleController.text = reminder.title;
         bodyController.text = reminder.body ?? '';
+        sound = reminder.sound;
+        _savedSound = reminder.sound;
       }
     } catch (error, stackTrace) {
       AppLogger.error(source: 'ReminderFormController', function: 'load', error: error, stackTrace: stackTrace);
@@ -78,6 +89,77 @@ class ReminderFormController extends GetxController {
     } finally {
       isLoading = false;
       update([formId]);
+    }
+  }
+
+  Future<void> _loadSoundSupport() async {
+    try {
+      soundSupported = await _sounds.isSupported();
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'ReminderFormController', function: 'loadSoundSupport', error: error, stackTrace: stackTrace);
+      soundSupported = false;
+    } finally {
+      update([soundId]);
+    }
+  }
+
+  Future<bool> chooseSound() async {
+    if (isSoundBusy || !soundSupported) return false;
+    isSoundBusy = true;
+    update([soundId]);
+    try {
+      await _sounds.stopPreview();
+      final picked = await _sounds.pickAndImport();
+      if (picked == null) return false;
+      await _discardUnsaved(sound);
+      sound = picked;
+      return true;
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'ReminderFormController', function: 'chooseSound', error: error, stackTrace: stackTrace);
+      AppFeedback.error('reminder_sound_error'.tr);
+      return false;
+    } finally {
+      isSoundBusy = false;
+      update([soundId]);
+    }
+  }
+
+  Future<void> resetSound() async {
+    if (isSoundBusy || sound == null) return;
+    final current = sound;
+    sound = null;
+    update([soundId]);
+    await _stopPreviewQuietly();
+    await _discardUnsaved(current);
+  }
+
+  Future<void> previewSound() async {
+    try {
+      await _sounds.preview(sound?.uri);
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'ReminderFormController', function: 'previewSound', error: error, stackTrace: stackTrace);
+      AppFeedback.error('reminder_sound_error'.tr);
+    }
+  }
+
+  Future<void> _discardUnsaved(ReminderSound? candidate) async {
+    if (candidate == null || candidate == _savedSound) return;
+    await _deleteSound(candidate.uri);
+  }
+
+  Future<void> _deleteSound(String uri) async {
+    try {
+      await _sounds.delete(uri);
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'ReminderFormController', function: 'deleteSound', error: error, stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _stopPreviewQuietly() async {
+    try {
+      await _sounds.stopPreview();
+    } catch (error, stackTrace) {
+      AppLogger.error(source: 'ReminderFormController', function: 'stopPreview', error: error, stackTrace: stackTrace);
     }
   }
 
@@ -142,6 +224,7 @@ class ReminderFormController extends GetxController {
         onceDayKey: repeat == ReminderRepeat.once ? onceDayKey : null,
         kind: kind,
         enabled: isEditing ? enabled || repeat == ReminderRepeat.once : true,
+        sound: sound,
       );
 
   Future<bool> save() async {
@@ -158,6 +241,9 @@ class ReminderFormController extends GetxController {
     update([formId]);
     try {
       await _reminders.save(reminder);
+      final replaced = _savedSound;
+      _savedSound = sound;
+      if (replaced != null && replaced != sound) unawaited(_deleteSound(replaced.uri));
       Get.back<dynamic>(result: true);
       AppFeedback.success('reminder_saved'.tr);
       return true;
@@ -173,6 +259,8 @@ class ReminderFormController extends GetxController {
 
   @override
   void onClose() {
+    unawaited(_stopPreviewQuietly());
+    unawaited(_discardUnsaved(sound));
     titleController.dispose();
     bodyController.dispose();
     super.onClose();

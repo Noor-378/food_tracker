@@ -61,6 +61,17 @@
                 android:resource="@xml/steps_widget_info" />
         </receiver>
         <receiver
+            android:name=".water.WaterWidgetProvider"
+            android:exported="false"
+            android:label="@string/water_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/water_widget_info" />
+        </receiver>
+        <receiver
             android:name=".steps.StepAlarmReceiver"
             android:exported="false" />
         <receiver
@@ -85,6 +96,11 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <provider
+            android:name=".ReminderSoundProvider"
+            android:authorities="${applicationId}.reminder_sounds"
+            android:exported="true"
+            android:grantUriPermissions="true" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -20,7 +20,19 @@ class ReminderTile extends StatelessWidget {
       key: ValueKey('reminder_$id'),
       onTap: () => controller.openForm(id),
       leading: Icon(RemindersView.iconFor(reminder.kind), color: active ? theme.colorScheme.primary : null),
-      title: Text(reminder.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Row(
+        children: [
+          Flexible(child: Text(reminder.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (reminder.sound != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 6),
+              child: Tooltip(
+                message: reminder.sound!.name.isEmpty ? 'reminder_sound_custom'.tr : reminder.sound!.name,
+                child: Icon(Icons.music_note, key: ValueKey('reminder_sound_icon_$id'), size: 16),
+              ),
+            ),
+        ],
+      ),
       subtitle: Text(
         '${RemindersController.scheduleText(reminder)}\n${controller.statusText(reminder)}',
         key: ValueKey('reminder_status_$id'),

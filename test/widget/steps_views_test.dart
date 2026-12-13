@@ -160,6 +160,61 @@ void main() {
     expect((await environment.steps.settings()).congratsTitle, '');
   });
 
+  testWidgets('manual steps are added for a chosen day and counted in the total', (tester) async {
+    final day = today();
+    final environment = await create(stored: const StepsSettings(enabled: true), saved: {day: 1000});
+    await openSteps(tester, environment);
+    expect(find.byKey(const ValueKey('steps_manual_empty')), findsOneWidget);
+
+    await tapVisible(tester, 'steps_manual_open');
+    await tester.enterText(find.byKey(const ValueKey('steps_manual_count')), '0');
+    await tester.tap(find.byKey(const ValueKey('steps_manual_submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a whole number between 1 and 100,000'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('steps_manual_count')), '2500');
+    await tester.tap(find.byKey(const ValueKey('steps_manual_submit')));
+    await tester.pumpAndSettle();
+    expect(await environment.steps.manualStepsForDay(day), 2500);
+    expect(find.text('+2,500 steps'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('steps_count')), -200, scrollable: find.byType(Scrollable).last);
+    expect(textOf(tester, 'steps_count'), '3,500');
+  });
+
+  testWidgets('a manual record can be added for an earlier day from the date picker', (tester) async {
+    final environment = await create(stored: const StepsSettings(enabled: true));
+    await openSteps(tester, environment);
+    await tapVisible(tester, 'steps_manual_open');
+    await tester.tap(find.byKey(const ValueKey('steps_manual_date')));
+    await tester.pumpAndSettle();
+    final yesterday = DayKey.toDate(DayKey.addDays(today(), -1));
+    if (yesterday.month != DateTime.now().month) {
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('${yesterday.day}').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('steps_manual_count')), '4000');
+    await tester.tap(find.byKey(const ValueKey('steps_manual_submit')));
+    await tester.pumpAndSettle();
+    expect(await environment.steps.manualStepsForDay(DayKey.addDays(today(), -1)), 4000);
+    expect(await environment.steps.manualStepsForDay(today()), 0);
+  });
+
+  testWidgets('deleting a manual record can be undone', (tester) async {
+    final environment = await create(stored: const StepsSettings(enabled: true));
+    final id = await environment.steps.addManual(StepEntry(dayKey: today(), steps: 700));
+    await openSteps(tester, environment);
+    await tapVisible(tester, 'steps_manual_delete_$id');
+    expect(await environment.steps.manualStepsForDay(today()), 0);
+    expect(find.byKey(ValueKey('steps_manual_$id')), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(await environment.steps.manualStepsForDay(today()), 700);
+    expect(find.byKey(ValueKey('steps_manual_$id')), findsOneWidget);
+  });
+
   testWidgets('turning the counter off disables the notification switch', (tester) async {
     final environment = await create(stored: const StepsSettings(enabled: true, notificationEnabled: true));
     await openSteps(tester, environment);

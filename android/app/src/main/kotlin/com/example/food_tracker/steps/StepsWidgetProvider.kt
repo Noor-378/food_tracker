@@ -23,6 +23,17 @@ class StepsWidgetProvider : AppWidgetProvider() {
 
     private class Tier(val width: Float, val height: Float, val scale: Float, val compact: Boolean)
 
+    private class Snapshot(
+        val config: StepConfig,
+        val steps: Int,
+        val counting: Boolean,
+        val rtl: Boolean,
+        val night: Boolean,
+        val format: NumberFormat,
+    ) {
+        val signature = listOf(config, steps, counting, rtl, night).hashCode()
+    }
+
     companion object {
         private val TIERS = listOf(
             Tier(90f, 40f, 0.62f, true),
@@ -33,36 +44,56 @@ class StepsWidgetProvider : AppWidgetProvider() {
             Tier(200f, 230f, 1.5f, false),
         )
 
-        fun refreshAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(context, StepsWidgetProvider::class.java))
-            for (id in ids) manager.updateAppWidget(id, viewsFor(context, manager.getAppWidgetOptions(id)))
+        @Volatile
+        private var lastSignature: Int? = null
+
+        private fun snapshot(context: Context): Snapshot {
+            val config = StepStore.config(context)
+            return Snapshot(
+                config = config,
+                steps = StepStore.today(context),
+                counting = config.enabled && StepStore.hasActivityPermission(context),
+                rtl = config.rtl ?: (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL),
+                night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES,
+                format = NumberFormat.getIntegerInstance(Locale.getDefault()),
+            )
         }
 
-        private fun viewsFor(context: Context, options: Bundle?): RemoteViews {
+        fun refreshAll(context: Context, force: Boolean = true) {
+            val manager = AppWidgetManager.getInstance(context) ?: return
+            val ids = manager.getAppWidgetIds(ComponentName(context, StepsWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val snapshot = snapshot(context)
+            if (!force && snapshot.signature == lastSignature) return
+            lastSignature = snapshot.signature
+            for (id in ids) manager.updateAppWidget(id, viewsFor(context, manager.getAppWidgetOptions(id), snapshot))
+        }
+
+        private fun viewsFor(context: Context, options: Bundle?, snapshot: Snapshot = snapshot(context)): RemoteViews {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                return RemoteViews(TIERS.associate { SizeF(it.width, it.height) to build(context, it) })
+                return RemoteViews(TIERS.associate { SizeF(it.width, it.height) to build(context, it, snapshot) })
             }
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
             val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
-            if (width <= 0 || height <= 0) return build(context, TIERS[3])
+            if (width <= 0 || height <= 0) return build(context, TIERS[3], snapshot)
             val tier = TIERS.lastOrNull { it.width <= width && it.height <= height } ?: TIERS.first()
-            return build(context, tier)
+            return build(context, tier, snapshot)
         }
 
-        private fun build(context: Context, tier: Tier): RemoteViews {
-            val config = StepStore.config(context)
-            val rtl = config.rtl ?: (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+        private fun build(context: Context, tier: Tier, snapshot: Snapshot): RemoteViews {
+            val config = snapshot.config
+            val rtl = snapshot.rtl
             val views = RemoteViews(context.packageName, if (rtl) R.layout.steps_widget_rtl else R.layout.steps_widget_ltr)
-            val format = NumberFormat.getIntegerInstance(Locale.getDefault())
-            val steps = StepStore.today(context)
+            val format = snapshot.format
+            val steps = snapshot.steps
             val goal = config.goal
             val percent = if (goal > 0) (steps.toLong() * 100 / goal).toInt() else 0
             val reached = goal in 1..steps
-            val counting = config.enabled && StepStore.hasActivityPermission(context)
+            val counting = snapshot.counting
 
             views.setTextViewText(R.id.steps_title, config.label(context, "title", R.string.steps_title))
-            accent(context, config.color)?.let { views.setTextColor(R.id.steps_title, it) }
+            accent(config.color, snapshot.night)?.let { views.setTextColor(R.id.steps_title, it) }
             views.setTextViewText(R.id.steps_count, format.format(steps))
             views.setTextViewText(
                 R.id.steps_goal,
@@ -115,10 +146,8 @@ class StepsWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun accent(context: Context, color: Int?): Int? {
+        private fun accent(color: Int?, night: Boolean): Int? {
             color ?: return null
-            val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
             if (!night) return color
             fun mix(a: Int) = (a + (255 - a) * 0.55f).toInt()
             return Color.rgb(mix(Color.red(color)), mix(Color.green(color)), mix(Color.blue(color)))

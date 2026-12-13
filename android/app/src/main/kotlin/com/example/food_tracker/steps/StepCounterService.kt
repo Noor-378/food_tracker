@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -24,6 +26,8 @@ class StepCounterService : Service(), SensorEventListener {
     companion object {
         private const val CHANNEL_ID = "steps_live"
         private const val NOTIFICATION_ID = 4711
+        private const val NOTIFICATION_INTERVAL_MS = 1_000L
+        private const val SCREEN_OFF_LATENCY_US = 60_000_000
 
         @Volatile
         private var instance: StepCounterService? = null
@@ -37,6 +41,17 @@ class StepCounterService : Service(), SensorEventListener {
 
     private var lastShown = -1
     private var lastConfigHash = 0
+    private var interactive = true
+    private var sensorRegistered = false
+    private val notifications = Throttle(NOTIFICATION_INTERVAL_MS) { render() }
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_ON -> onScreenChanged(true)
+                Intent.ACTION_SCREEN_OFF -> onScreenChanged(false)
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,13 +70,47 @@ class StepCounterService : Service(), SensorEventListener {
             stopSelf()
             return
         }
-        val manager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val sensor = StepStore.sensor(this)
-        if (manager == null || sensor == null) {
+        interactive = StepUi.isInteractive(this)
+        if (!registerSensor()) {
             stopSelf()
             return
         }
-        manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(screen, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(screen, filter)
+            }
+        }
+    }
+
+    private fun registerSensor(): Boolean {
+        val manager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return false
+        val sensor = StepStore.sensor(this) ?: return false
+        if (sensorRegistered) manager.unregisterListener(this)
+        val latency = if (interactive) 0 else SCREEN_OFF_LATENCY_US
+        sensorRegistered = runCatching {
+            manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL, latency)
+        }.getOrDefault(false)
+        return sensorRegistered
+    }
+
+    private fun onScreenChanged(on: Boolean) {
+        if (interactive == on) return
+        interactive = on
+        registerSensor()
+        if (on) {
+            (getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.flush(this)
+            notifications.now()
+            StepUi.widgetsNow(this)
+        } else {
+            notifications.cancel()
+            StepStore.flush(this)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -76,20 +125,26 @@ class StepCounterService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         (getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.unregisterListener(this)
+        sensorRegistered = false
+        notifications.cancel()
+        runCatching { unregisterReceiver(screen) }
+        StepStore.flush(this)
         instance = null
+        StepsLive.resumeIfListening()
         super.onDestroy()
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         val steps = StepStore.record(this, event.values[0].toLong())
-        render(steps)
         StepsLive.emit(steps)
-        StepsWidgetProvider.refreshAll(this)
+        if (!interactive) return
+        notifications.request()
+        StepUi.requestWidgets(this)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
-    private fun render(steps: Int = StepStore.today(this)) {
+    fun render(steps: Int = StepStore.today(this)) {
         val config = StepStore.config(this)
         val hash = config.hashCode()
         if (steps == lastShown && hash == lastConfigHash) return

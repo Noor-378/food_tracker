@@ -26,6 +26,9 @@ class ReminderRepository {
         onceDayKey: row.onceDayKey,
         kind: row.kind,
         enabled: row.enabled,
+        sound: row.soundUri == null || row.soundUri!.isEmpty
+            ? null
+            : ReminderSound(uri: row.soundUri!, name: row.soundName ?? ''),
       );
 
   RemindersCompanion _companion(Reminder reminder, {required int now, bool includeCreated = true}) {
@@ -40,6 +43,8 @@ class ReminderRepository {
       onceDayKey: Value(reminder.repeat == ReminderRepeat.once ? reminder.onceDayKey : null),
       kind: Value(reminder.kind),
       enabled: Value(reminder.enabled),
+      soundUri: Value(reminder.sound?.uri),
+      soundName: Value(reminder.sound?.name),
       createdAt: includeCreated ? Value(now) : const Value.absent(),
       updatedAt: Value(now),
     );

@@ -46,6 +46,15 @@ void main() {
 
   String textOf(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(ValueKey(key))).data!;
 
+  Future<void> revealSound(WidgetTester tester) async {
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('reminder_sound_choose')),
+      find.byKey(const ValueKey('reminder_form_list')),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+  }
+
   const water = Reminder(title: 'Water', hour: 9, minute: 0, repeat: ReminderRepeat.daily, kind: ReminderKind.water);
 
   testWidgets('settings opens reminders, which explains an empty list', (tester) async {
@@ -186,5 +195,53 @@ void main() {
     await tester.drag(find.byKey(const ValueKey('reminder_form_list')), const Offset(0, -1000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a reminder gets its own sound from the form', (tester) async {
+    late TestEnvironment environment;
+    environment = await open(tester, seed: (env) async {
+      await env.reminders.save(water);
+      await env.reminders.save(water.copyWith(title: 'Walk', hour: 10));
+      env.sounds.nextPick = const ReminderSound(uri: 'content://media/5', name: 'Morning bell');
+    });
+    final first = (await environment.reminders.all()).first.id!;
+    final second = (await environment.reminders.all()).last.id!;
+    expect(find.byKey(ValueKey('reminder_sound_icon_$first')), findsNothing);
+    await tapKey(tester, 'reminder_$first');
+    await revealSound(tester);
+    expect(textOf(tester, 'reminder_sound_name'), 'Default phone sound');
+    expect(find.byKey(const ValueKey('reminder_sound_reset')), findsNothing);
+    await tapKey(tester, 'reminder_sound_choose');
+    expect(textOf(tester, 'reminder_sound_name'), 'Morning bell');
+    await tapKey(tester, 'reminder_sound_preview');
+    expect(environment.sounds.previewed, ['content://media/5']);
+    await tapKey(tester, 'reminder_save');
+    expect((await environment.reminders.getById(first))!.sound, const ReminderSound(uri: 'content://media/5', name: 'Morning bell'));
+    expect((await environment.reminders.getById(second))!.sound, isNull);
+    expect(find.byKey(ValueKey('reminder_sound_icon_$first')), findsOneWidget);
+    expect(find.byKey(ValueKey('reminder_sound_icon_$second')), findsNothing);
+    expect(environment.scheduler.channelOf[ReminderSchedule.notificationId(first, 0)]!.soundUri, 'content://media/5');
+    expect(environment.scheduler.channelOf[ReminderSchedule.notificationId(second, 0)]!.soundUri, isNull);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'reminder_$first');
+    await revealSound(tester);
+    await tapKey(tester, 'reminder_sound_reset');
+    expect(textOf(tester, 'reminder_sound_name'), 'Default phone sound');
+    await tapKey(tester, 'reminder_save');
+    expect((await environment.reminders.getById(first))!.sound, isNull);
+    expect(environment.sounds.deleted, ['content://media/5']);
+  });
+
+  testWidgets('the sound section explains when custom sounds are unsupported, in Arabic', (tester) async {
+    await open(tester, language: AppLanguage.arabic, seed: (env) async {
+      env.sounds.supported = false;
+      await env.reminders.save(water);
+    });
+    await tapKey(tester, 'reminders_add');
+    await revealSound(tester);
+    expect(textOf(tester, 'reminder_sound_name'), 'صوت الهاتف الافتراضي');
+    expect(textOf(tester, 'reminder_sound_hint'), contains('Android'));
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('reminder_sound_choose'))).onPressed, isNull);
   });
 }

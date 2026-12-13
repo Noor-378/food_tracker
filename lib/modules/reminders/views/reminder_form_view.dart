@@ -11,11 +11,15 @@ import '../../../data/models/reminder.dart';
 import '../reminder_form_controller.dart';
 import '../reminders_controller.dart';
 import 'reminders_view.dart';
+import 'widgets/reminder_sound_card.dart';
 
 class ReminderFormView extends StatelessWidget {
   const ReminderFormView({super.key});
 
-  Future<void> _pickTime(BuildContext context, ReminderFormController controller) async {
+  Future<void> _pickTime(
+    BuildContext context,
+    ReminderFormController controller,
+  ) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: controller.hour, minute: controller.minute),
@@ -23,9 +27,14 @@ class ReminderFormView extends StatelessWidget {
     if (picked != null) controller.setTime(picked.hour, picked.minute);
   }
 
-  Future<void> _pickDate(BuildContext context, ReminderFormController controller) async {
+  Future<void> _pickDate(
+    BuildContext context,
+    ReminderFormController controller,
+  ) async {
     final first = controller.firstSelectableDate;
-    final current = controller.onceDayKey == null ? first : DayKey.toDate(controller.onceDayKey!);
+    final current = controller.onceDayKey == null
+        ? first
+        : DayKey.toDate(controller.onceDayKey!);
     final picked = await showDatePicker(
       context: context,
       firstDate: first,
@@ -39,7 +48,13 @@ class ReminderFormView extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<ReminderFormController>();
     return Scaffold(
-      appBar: AppBar(title: Text(controller.isEditing ? 'reminder_edit_title'.tr : 'reminder_new_title'.tr)),
+      appBar: AppBar(
+        title: Text(
+          controller.isEditing
+              ? 'reminder_edit_title'.tr
+              : 'reminder_new_title'.tr,
+        ),
+      ),
       body: GetBuilder<ReminderFormController>(
         id: ReminderFormController.formId,
         builder: (controller) {
@@ -50,7 +65,12 @@ class ReminderFormView extends StatelessWidget {
           final error = controller.errorKey;
           return ListView(
             key: const ValueKey('reminder_form_list'),
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xl),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.xl,
+            ),
             children: [
               SectionCard(
                 title: 'reminder_type'.tr,
@@ -79,14 +99,18 @@ class ReminderFormView extends StatelessWidget {
                       controller: controller.titleController,
                       maxLength: Reminder.maxTitleLength,
                       textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(labelText: 'reminder_title_label'.tr),
+                      decoration: InputDecoration(
+                        labelText: 'reminder_title_label'.tr,
+                      ),
                     ),
                     TextField(
                       key: const ValueKey('reminder_body_field'),
                       controller: controller.bodyController,
                       maxLength: Reminder.maxBodyLength,
                       maxLines: 2,
-                      decoration: InputDecoration(labelText: 'reminder_body_label'.tr),
+                      decoration: InputDecoration(
+                        labelText: 'reminder_body_label'.tr,
+                      ),
                     ),
                   ],
                 ),
@@ -103,7 +127,10 @@ class ReminderFormView extends StatelessWidget {
                       leading: const Icon(Icons.schedule),
                       title: Text('reminder_time_label'.tr),
                       trailing: Text(
-                        RemindersController.timeText(controller.hour, controller.minute),
+                        RemindersController.timeText(
+                          controller.hour,
+                          controller.minute,
+                        ),
                         key: const ValueKey('reminder_time_value'),
                         style: theme.textTheme.titleMedium,
                       ),
@@ -115,12 +142,16 @@ class ReminderFormView extends StatelessWidget {
                         for (final repeat in ReminderRepeat.values)
                           ButtonSegment(
                             value: repeat,
-                            label: Text(repeat.labelKey.tr, key: ValueKey('reminder_repeat_${repeat.name}')),
+                            label: Text(
+                              repeat.labelKey.tr,
+                              key: ValueKey('reminder_repeat_${repeat.name}'),
+                            ),
                           ),
                       ],
                       selected: {controller.repeat},
                       showSelectedIcon: false,
-                      onSelectionChanged: (selection) => controller.setRepeat(selection.first),
+                      onSelectionChanged: (selection) =>
+                          controller.setRepeat(selection.first),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     if (controller.repeat == ReminderRepeat.weekdays)
@@ -144,7 +175,9 @@ class ReminderFormView extends StatelessWidget {
                         leading: const Icon(Icons.event),
                         title: Text('reminder_date_label'.tr),
                         trailing: Text(
-                          controller.onceDayKey == null ? 'value_missing'.tr : AppFormatters.dayKey(controller.onceDayKey!),
+                          controller.onceDayKey == null
+                              ? 'value_missing'.tr
+                              : AppFormatters.dayKey(controller.onceDayKey!),
                           style: theme.textTheme.titleMedium,
                         ),
                         onTap: () => _pickDate(context, controller),
@@ -152,13 +185,17 @@ class ReminderFormView extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
+              const ReminderSoundCard(), // TODO
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.md),
                   child: Text(
                     error.tr,
                     key: const ValueKey('reminder_form_error'),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
                   ),
                 ),
               const SizedBox(height: AppSpacing.lg),

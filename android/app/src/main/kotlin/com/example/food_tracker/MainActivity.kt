@@ -6,6 +6,7 @@ import com.example.food_tracker.steps.StepController
 import com.example.food_tracker.steps.StepReader
 import com.example.food_tracker.steps.StepStore
 import com.example.food_tracker.steps.StepsLive
+import com.example.food_tracker.water.WaterWidgetChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -18,15 +19,25 @@ class MainActivity : FlutterActivity() {
         const val STEPS_CHANNEL = "food_tracker/steps"
         const val STEPS_LIVE_CHANNEL = "food_tracker/steps/live"
         const val PERMISSION_REQUEST = 7301
+        const val SOUNDS_CHANNEL = "food_tracker/sounds"
+        const val WATER_WIDGET_CHANNEL = "food_tracker/water_widget"
     }
 
     private var pendingPermission: MethodChannel.Result? = null
+    private val sounds by lazy { ReminderSounds(applicationContext) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, STEPS_CHANNEL).setMethodCallHandler(::onStepsCall)
         EventChannel(messenger, STEPS_LIVE_CHANNEL).setStreamHandler(StepsLive(applicationContext))
+        MethodChannel(messenger, SOUNDS_CHANNEL).setMethodCallHandler(sounds)
+        MethodChannel(messenger, WATER_WIDGET_CHANNEL).setMethodCallHandler(WaterWidgetChannel(applicationContext))
+    }
+
+    override fun onDestroy() {
+        sounds.stop()
+        super.onDestroy()
     }
 
     private fun onStepsCall(call: MethodCall, result: MethodChannel.Result) {

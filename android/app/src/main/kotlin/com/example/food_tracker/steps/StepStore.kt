@@ -37,6 +37,8 @@ object StepStore {
     private const val KEY_CONGRATS_TITLE = "congrats_title"
     private const val KEY_CONGRATS_BODY = "congrats_body"
     private const val KEY_CONGRATS_DAY = "congrats_day"
+    private const val KEY_MANUAL_DAY = "manual_day"
+    private const val KEY_MANUAL_STEPS = "manual_steps"
     private const val KEY_GOAL = "goal"
     private const val KEY_RTL = "rtl"
     private const val KEY_COLOR = "color"
@@ -45,6 +47,14 @@ object StepStore {
     private const val KEY_DAYS = "days"
     private const val KEEP_DAYS = 120
     const val DEFAULT_GOAL = 8000
+    private const val PERSIST_INTERVAL_MS = 30_000L
+
+    private var cachedConfig: StepConfig? = null
+    private var cachedDays: MutableMap<Int, Int>? = null
+    private var cachedCounter: Long? = null
+    private var lastPersistAt = 0L
+    private var lastPersistDay = 0
+    private var dirty = false
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -67,7 +77,10 @@ object StepStore {
     fun canCount(context: Context): Boolean =
         config(context).enabled && isSupported(context) && hasActivityPermission(context)
 
-    fun config(context: Context): StepConfig {
+    @Synchronized
+    fun config(context: Context): StepConfig = cachedConfig ?: loadConfig(context).also { cachedConfig = it }
+
+    private fun loadConfig(context: Context): StepConfig {
         val store = prefs(context)
         val labels = mutableMapOf<String, String>()
         store.getString(KEY_LABELS, null)?.let { raw ->
@@ -102,6 +115,8 @@ object StepStore {
         (values["congratsTitle"] as? String)?.let { editor.putString(KEY_CONGRATS_TITLE, it) }
         (values["congratsBody"] as? String)?.let { editor.putString(KEY_CONGRATS_BODY, it) }
         (values["goal"] as? Number)?.let { editor.putInt(KEY_GOAL, it.toInt()) }
+        (values["manualDay"] as? Number)?.let { editor.putInt(KEY_MANUAL_DAY, it.toInt()) }
+        (values["manualSteps"] as? Number)?.let { editor.putInt(KEY_MANUAL_STEPS, it.toInt()) }
         (values["rtl"] as? Boolean)?.let { editor.putBoolean(KEY_RTL, it) }
         (values["color"] as? Number)?.let { editor.putInt(KEY_COLOR, it.toLong().toInt()) }
         (values["labels"] as? Map<*, *>)?.let { map ->
@@ -109,39 +124,79 @@ object StepStore {
             map.forEach { (key, value) -> if (key is String && value is String) json.put(key, value) }
             editor.putString(KEY_LABELS, json.toString())
         }
-        if (!enabled || !wasEnabled) editor.remove(KEY_LAST_COUNTER)
+        if (!enabled || !wasEnabled) {
+            editor.remove(KEY_LAST_COUNTER)
+            cachedCounter = -1L
+        }
         editor.apply()
+        cachedConfig = null
+        if (enabled) celebrateIfReached(context, dayKey(Date()))
     }
 
     @Synchronized
-    fun record(context: Context, counter: Long, now: Date = Date()): Int {
+    fun record(context: Context, counter: Long, now: Date = Date(), persist: Boolean = false): Int {
         val store = prefs(context)
         val today = dayKey(now)
-        val days = readDays(store)
-        val last = store.getLong(KEY_LAST_COUNTER, -1L)
+        val days = days(store)
+        val last = cachedCounter ?: store.getLong(KEY_LAST_COUNTER, -1L)
         val delta = when {
             last < 0L -> 0L
             counter >= last -> counter - last
             else -> counter
         }
-        val total = (days[today] ?: 0) + delta.toInt()
-        days[today] = total
-        val goal = store.getInt(KEY_GOAL, DEFAULT_GOAL).takeIf { it > 0 } ?: DEFAULT_GOAL
-        val celebrate = total >= goal && store.getInt(KEY_CONGRATS_DAY, 0) != today
-        val editor = store.edit()
-            .putLong(KEY_LAST_COUNTER, counter)
-            .putString(KEY_DAYS, writeDays(days))
-        if (celebrate) editor.putInt(KEY_CONGRATS_DAY, today)
-        editor.apply()
-        if (celebrate) StepGoalNotifier.show(context, total)
-        return total
+        cachedCounter = counter
+        val device = (days[today] ?: 0) + delta.toInt()
+        if (delta > 0L || days[today] == null) {
+            days[today] = device
+            dirty = true
+        }
+        val elapsed = android.os.SystemClock.elapsedRealtime() - lastPersistAt
+        if (persist || today != lastPersistDay || elapsed >= PERSIST_INTERVAL_MS) flush(context, force = last != counter)
+        if (delta > 0L) celebrateIfReached(context, today)
+        return device
     }
 
     @Synchronized
-    fun today(context: Context, now: Date = Date()): Int = readDays(prefs(context))[dayKey(now)] ?: 0
+    fun flush(context: Context, force: Boolean = false) {
+        val counter = cachedCounter ?: return
+        val days = cachedDays ?: return
+        if (!dirty && !force) return
+        prefs(context).edit()
+            .putLong(KEY_LAST_COUNTER, counter)
+            .putString(KEY_DAYS, writeDays(days))
+            .apply()
+        dirty = false
+        lastPersistAt = android.os.SystemClock.elapsedRealtime()
+        lastPersistDay = dayKey(Date())
+    }
+
+    private fun days(store: SharedPreferences): MutableMap<Int, Int> =
+        cachedDays ?: readDays(store).also { cachedDays = it }
+
+    private fun celebrateIfReached(context: Context, today: Int) {
+        val store = prefs(context)
+        val total = (days(store)[today] ?: 0) + manualFor(store, today)
+        val goal = store.getInt(KEY_GOAL, DEFAULT_GOAL).takeIf { it > 0 } ?: DEFAULT_GOAL
+        if (total < goal || store.getInt(KEY_CONGRATS_DAY, 0) == today) return
+        store.edit().putInt(KEY_CONGRATS_DAY, today).apply()
+        StepGoalNotifier.show(context, total)
+    }
+
+    private fun manualFor(store: SharedPreferences, day: Int): Int =
+        if (store.getInt(KEY_MANUAL_DAY, 0) == day) store.getInt(KEY_MANUAL_STEPS, 0).coerceAtLeast(0) else 0
 
     @Synchronized
-    fun days(context: Context): Map<Int, Int> = readDays(prefs(context))
+    fun deviceToday(context: Context, now: Date = Date()): Int = days(prefs(context))[dayKey(now)] ?: 0
+
+    @Synchronized
+    fun today(context: Context, now: Date = Date()): Int {
+        val store = prefs(context)
+        val day = dayKey(now)
+        return (days(store)[day] ?: 0) + manualFor(store, day)
+    }
+
+    @Synchronized
+    fun days(context: Context): Map<Int, Int> = HashMap(days(prefs(context)))
 
     private fun readDays(store: SharedPreferences): MutableMap<Int, Int> {
         val result = sortedMapOf<Int, Int>()
@@ -154,7 +209,8 @@ object StepStore {
     }
 
     private fun writeDays(days: MutableMap<Int, Int>): String {
-        val kept = days.keys.sorted().takeLast(KEEP_DAYS)
+        if (days.size > KEEP_DAYS) days.keys.sorted().dropLast(KEEP_DAYS).forEach { days.remove(it) }
+        val kept = days.keys.sorted()
         val json = JSONObject()
         kept.forEach { json.put(it.toString(), days[it]) }
         return json.toString()

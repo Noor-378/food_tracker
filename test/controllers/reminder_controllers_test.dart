@@ -83,6 +83,7 @@ void main() {
           RemindersController(
             reminders: reminders ?? environment.reminders,
             service: service,
+            sounds: environment.sounds,
             notifier: environment.notifier,
             clock: () => testNow,
           ),
@@ -199,10 +200,141 @@ void main() {
     });
   });
 
+  group('ReminderFormController sound', () {
+    Future<ReminderFormController> create({int? id}) => started(
+          ReminderFormController(
+            reminders: environment.reminders,
+            sounds: environment.sounds,
+            reminderId: id,
+            clock: () => testNow,
+          ),
+        );
+
+    const bell = ReminderSound(uri: 'content://media/1', name: 'Bell');
+    const chime = ReminderSound(uri: 'content://media/2', name: 'Chime');
+
+    test('a new reminder uses the default sound until one is picked and saved', () async {
+      final controller = await create();
+      expect(controller.sound, isNull);
+      expect(controller.soundSupported, isTrue);
+      environment.sounds.nextPick = bell;
+      expect(await controller.chooseSound(), isTrue);
+      expect(await controller.save(), isTrue);
+      final saved = (await environment.reminders.all()).single;
+      expect(saved.sound, bell);
+      expect(environment.sounds.deleted, isEmpty);
+    });
+
+    test('each reminder keeps its own sound', () async {
+      final waterId = await environment.reminders.save(water.copyWith(sound: bell));
+      final otherId = await environment.reminders.save(water.copyWith(title: 'Walk', sound: chime));
+      final third = await environment.reminders.save(water.copyWith(title: 'Plain'));
+      expect((await environment.reminders.getById(waterId))!.sound, bell);
+      expect((await environment.reminders.getById(otherId))!.sound, chime);
+      expect((await environment.reminders.getById(third))!.sound, isNull);
+    });
+
+    test('picking twice before saving deletes the discarded import', () async {
+      final controller = await create();
+      environment.sounds.nextPick = bell;
+      await controller.chooseSound();
+      environment.sounds.nextPick = chime;
+      await controller.chooseSound();
+      expect(environment.sounds.deleted, [bell.uri]);
+      expect(controller.sound, chime);
+    });
+
+    test('replacing a saved sound deletes the old file only after saving', () async {
+      final id = await environment.reminders.save(water.copyWith(sound: bell));
+      final controller = await create(id: id);
+      expect(controller.sound, bell);
+      environment.sounds.nextPick = chime;
+      await controller.chooseSound();
+      expect(environment.sounds.deleted, isEmpty);
+      await controller.save();
+      await pumpEventQueue();
+      expect(environment.sounds.deleted, [bell.uri]);
+      expect((await environment.reminders.getById(id))!.sound, chime);
+    });
+
+    test('resetting to the default keeps the saved file until saved', () async {
+      final id = await environment.reminders.save(water.copyWith(sound: bell));
+      final controller = await create(id: id);
+      await controller.resetSound();
+      expect(controller.sound, isNull);
+      expect(environment.sounds.deleted, isEmpty);
+      await controller.save();
+      await pumpEventQueue();
+      expect((await environment.reminders.getById(id))!.sound, isNull);
+      expect(environment.sounds.deleted, [bell.uri]);
+    });
+
+    test('closing without saving deletes an unsaved import but not the saved sound', () async {
+      final id = await environment.reminders.save(water.copyWith(sound: bell));
+      final controller = ReminderFormController(
+        reminders: environment.reminders,
+        sounds: environment.sounds,
+        reminderId: id,
+        clock: () => testNow,
+      )..onInit();
+      await pumpEventQueue();
+      environment.sounds.nextPick = chime;
+      await controller.chooseSound();
+      controller.onClose();
+      await pumpEventQueue();
+      expect(environment.sounds.deleted, [chime.uri]);
+      expect((await environment.reminders.getById(id))!.sound, bell);
+    });
+
+    test('preview plays the chosen sound and failures are logged', () async {
+      final controller = await create();
+      await controller.previewSound();
+      expect(environment.sounds.previewed, [null]);
+      environment.sounds.pickError = StateError('copy failed');
+      expect(await controller.chooseSound(), isFalse);
+      expect(controller.isSoundBusy, isFalse);
+      expect(logs.single, contains('Controller: ReminderFormController'));
+      expect(logs.single, contains('Function: chooseSound'));
+    });
+
+    test('unsupported devices cannot pick a sound', () async {
+      environment.sounds.supported = false;
+      final controller = await create();
+      environment.sounds.nextPick = bell;
+      expect(await controller.chooseSound(), isFalse);
+      expect(controller.sound, isNull);
+    });
+  });
+
+  group('RemindersController sound cleanup', () {
+    test('opening the list keeps only the sounds that reminders still use', () async {
+      await environment.reminders.save(water.copyWith(sound: const ReminderSound(uri: 'content://media/1', name: 'Bell')));
+      await environment.reminders.save(water.copyWith(title: 'Plain'));
+      final controller = await started(
+        RemindersController(
+          reminders: environment.reminders,
+          service: service,
+          sounds: environment.sounds,
+          notifier: environment.notifier,
+          clock: () => testNow,
+        ),
+      );
+      await pumpEventQueue();
+      expect(environment.sounds.cleanups, [
+        {'content://media/1'},
+      ]);
+      await environment.reminders.save(water.copyWith(title: 'More'));
+      await pumpEventQueue();
+      expect(environment.sounds.cleanups, hasLength(1));
+      expect(controller.items, hasLength(3));
+    });
+  });
+
   group('ReminderFormController', () {
     Future<ReminderFormController> create({int? id, ReminderRepository? reminders}) => started(
           ReminderFormController(
             reminders: reminders ?? environment.reminders,
+            sounds: environment.sounds,
             reminderId: id,
             clock: () => testNow,
           ),

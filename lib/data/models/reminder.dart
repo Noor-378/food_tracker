@@ -13,6 +13,7 @@ class Reminder {
     this.onceDayKey,
     required this.kind,
     this.enabled = true,
+    this.sound,
   });
 
   static const int maxTitleLength = 100;
@@ -37,6 +38,7 @@ class Reminder {
   final int? onceDayKey;
   final ReminderKind kind;
   final bool enabled;
+  final ReminderSound? sound;
 
   static int maskOf(Iterable<int> weekdays) =>
       weekdays.where(allWeekdays.contains).fold(0, (mask, day) => mask | (1 << (day - 1)));
@@ -93,6 +95,8 @@ class Reminder {
     bool clearOnceDay = false,
     ReminderKind? kind,
     bool? enabled,
+    ReminderSound? sound,
+    bool clearSound = false,
   }) =>
       Reminder(
         id: id ?? this.id,
@@ -105,6 +109,7 @@ class Reminder {
         onceDayKey: clearOnceDay ? null : onceDayKey ?? this.onceDayKey,
         kind: kind ?? this.kind,
         enabled: enabled ?? this.enabled,
+        sound: clearSound ? null : sound ?? this.sound,
       );
 
   @override
@@ -119,10 +124,12 @@ class Reminder {
       maskOf(other.weekdays) == maskOf(weekdays) &&
       other.onceDayKey == onceDayKey &&
       other.kind == kind &&
-      other.enabled == enabled;
+      other.enabled == enabled &&
+      other.sound == sound;
 
   @override
-  int get hashCode => Object.hash(id, title, body, hour, minute, repeat, maskOf(weekdays), onceDayKey, kind, enabled);
+  int get hashCode =>
+      Object.hash(id, title, body, hour, minute, repeat, maskOf(weekdays), onceDayKey, kind, enabled, sound);
 }
 
 enum NotificationMatch { none, time, dayOfWeekAndTime }
@@ -136,6 +143,7 @@ class PlannedNotification {
     required this.firstAt,
     required this.match,
     required this.payload,
+    this.sound,
   });
 
   final int id;
@@ -145,6 +153,7 @@ class PlannedNotification {
   final DateTime firstAt;
   final NotificationMatch match;
   final String payload;
+  final ReminderSound? sound;
 
   @override
   bool operator ==(Object other) =>
@@ -155,10 +164,11 @@ class PlannedNotification {
       other.body == body &&
       other.firstAt == firstAt &&
       other.match == match &&
-      other.payload == payload;
+      other.payload == payload &&
+      other.sound == sound;
 
   @override
-  int get hashCode => Object.hash(id, reminderId, title, body, firstAt, match, payload);
+  int get hashCode => Object.hash(id, reminderId, title, body, firstAt, match, payload, sound);
 }
 
 class ReminderPlan {
@@ -200,6 +210,7 @@ abstract final class ReminderSchedule {
           firstAt: at,
           match: match,
           payload: reminder.kind.name,
+          sound: reminder.sound,
         );
     switch (reminder.repeat) {
       case ReminderRepeat.once:
@@ -232,4 +243,17 @@ abstract final class ReminderSchedule {
     if (planned.isEmpty) return null;
     return planned.map((item) => item.firstAt).reduce((a, b) => a.isBefore(b) ? a : b);
   }
+}
+
+class ReminderSound {
+  const ReminderSound({required this.uri, required this.name});
+
+  final String uri;
+  final String name;
+
+  @override
+  bool operator ==(Object other) => other is ReminderSound && other.uri == uri && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(uri, name);
 }

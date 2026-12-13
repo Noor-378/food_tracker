@@ -36,6 +36,9 @@ class StepsService extends GetxService with WidgetsBindingObserver {
   StepsSettings settings = const StepsSettings();
   StepsDeviceStatus status = StepsDeviceStatus.unsupported;
   int? _liveSteps;
+  int _manualDay = 0;
+  int _manualSteps = 0;
+  int _settingsVersion = 0;
   int? _liveDay;
   bool isBusy = false;
 
@@ -107,9 +110,13 @@ class StepsService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _reloadSettings() async {
+    final version = _settingsVersion;
     try {
       final loaded = await _repository.settings();
-      if (loaded == settings) return;
+      final day = DayKey.today(now: _clock());
+      final manual = await _repository.manualStepsForDay(day);
+      if (version != _settingsVersion || isBusy) return;
+      if (loaded == settings && manual == _manualSteps && day == _manualDay) return;
       final wasEnabled = settings.enabled;
       settings = loaded;
       status = await _apply();
@@ -217,12 +224,18 @@ class StepsService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> _save(StepsSettings value) async {
+    _settingsVersion++;
     settings = value;
     await _repository.saveSettings(value);
     status = await _apply();
   }
 
-  Future<StepsDeviceStatus> _apply() => _gateway.configure(nativeConfig());
+  Future<StepsDeviceStatus> _apply() async {
+    final day = DayKey.today(now: _clock());
+    _manualSteps = await _repository.manualStepsForDay(day);
+    _manualDay = day;
+    return _gateway.configure(nativeConfig());
+  }
 
   StepsNativeConfig nativeConfig() {
     final title = settings.notificationTitle.trim();
@@ -236,6 +249,8 @@ class StepsService extends GetxService with WidgetsBindingObserver {
       congratsTitle: congrats.isEmpty ? 'steps_congrats_default_title'.tr : congrats,
       congratsBody: 'steps_congrats_body'.trParams({'goal': AppFormatters.number(settings.goal)}),
       goal: settings.goal,
+      manualDay: _manualDay,
+      manualSteps: _manualSteps,
       rtl: _settingsService.language.isRtl,
       color: _settingsService.mainColor.toARGB32(),
       labels: {

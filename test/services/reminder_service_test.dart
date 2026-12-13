@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_tracker/app/core/constants/app_enums.dart';
 import 'package:food_tracker/app/core/services/app_logger.dart';
+import 'package:food_tracker/app/core/services/notification_scheduler.dart';
 import 'package:food_tracker/app/core/services/reminder_service.dart';
 import 'package:food_tracker/app/localization/app_translations.dart';
 import 'package:food_tracker/data/models/reminder.dart';
@@ -171,5 +172,88 @@ void main() {
     scheduler.onTap!('unknown');
     scheduler.onTap!(null);
     expect(opened, [ReminderKind.weight, ReminderKind.water]);
+  });
+
+  test('each reminder sound gets its own stable channel and unused ones are cleared', () async {
+    const bell = ReminderSound(uri: 'content://media/9', name: 'Bell');
+    const chime = ReminderSound(uri: 'content://media/8', name: 'Chime');
+    final plain = await environment.reminders.save(water);
+    final ringing = await environment.reminders.save(water.copyWith(title: 'Bell', sound: bell));
+    final second = await environment.reminders.save(water.copyWith(title: 'Bell again', hour: 10, sound: bell));
+    final chiming = await environment.reminders.save(water.copyWith(title: 'Chime', sound: chime));
+    final service = create();
+    await service.start();
+    final plainChannel = scheduler.channelOf[ReminderSchedule.notificationId(plain, 0)]!;
+    final bellChannel = scheduler.channelOf[ReminderSchedule.notificationId(ringing, 0)]!;
+    final chimeChannel = scheduler.channelOf[ReminderSchedule.notificationId(chiming, 0)]!;
+    expect(plainChannel.channelId, 'reminders');
+    expect(plainChannel.soundUri, isNull);
+    expect(plainChannel.name, 'Reminders');
+    expect(bellChannel.soundUri, bell.uri);
+    expect(bellChannel.channelId, startsWith('reminders_sound_'));
+    expect(bellChannel.name, 'Reminders · Bell');
+    expect(scheduler.channelOf[ReminderSchedule.notificationId(second, 0)]!.channelId, bellChannel.channelId);
+    expect(chimeChannel.channelId, isNot(bellChannel.channelId));
+    expect(scheduler.keptChannels.last, {'reminders', bellChannel.channelId, chimeChannel.channelId});
+    await environment.reminders.setEnabled(chiming, false);
+    await pumpEventQueue();
+    await service.sync();
+    expect(scheduler.keptChannels.last, {'reminders', bellChannel.channelId});
+    expect(NotificationChannelText.isReminderChannel(bellChannel.channelId), isTrue);
+    expect(NotificationChannelText.isReminderChannel('steps_goal'), isFalse);
+  });
+
+  test('unchanged reminders are not written again, changed ones are', () async {
+    final first = await environment.reminders.save(water);
+    await environment.reminders.save(water.copyWith(title: 'Walk', hour: 11));
+    final service = create();
+    await service.start();
+    expect(service.rescheduled, 2);
+    scheduler.scheduled.clear();
+
+    await service.sync();
+    expect(scheduler.scheduled, isEmpty);
+    expect(service.rescheduled, 0);
+
+    await environment.reminders.save((await environment.reminders.getById(first))!.copyWith(title: 'Drink'));
+    await pumpEventQueue();
+    await service.sync();
+    expect(scheduler.scheduled.map((item) => item.title), ['Drink']);
+
+    scheduler.pending.remove(ReminderSchedule.notificationId(first, 0));
+    scheduler.scheduled.clear();
+    await service.sync();
+    expect(scheduler.scheduled.map((item) => item.title), ['Drink']);
+  });
+
+  test('a time zone change writes every reminder again', () async {
+    await environment.reminders.save(water);
+    final service = create();
+    await service.start();
+    scheduler.scheduled.clear();
+    scheduler.timeZone = 'Europe/London';
+    expect(await service.checkTimeZone(), isTrue);
+    expect(scheduler.scheduled, hasLength(1));
+  });
+
+  test('a daily reminder is not rewritten just because its next time moved to tomorrow', () {
+    const channel = NotificationChannelText(name: 'Reminders', description: 'd');
+    PlannedNotification at(DateTime time) => PlannedNotification(
+          id: 8,
+          reminderId: 1,
+          title: 'Water',
+          body: null,
+          firstAt: time,
+          match: NotificationMatch.time,
+          payload: 'water',
+        );
+    expect(
+      ReminderService.signatureOf(at(DateTime(2026, 12, 11, 9)), channel),
+      ReminderService.signatureOf(at(DateTime(2026, 12, 12, 9)), channel),
+    );
+    expect(
+      ReminderService.signatureOf(at(DateTime(2026, 12, 11, 9)), channel),
+      isNot(ReminderService.signatureOf(at(DateTime(2026, 12, 11, 10)), channel)),
+    );
   });
 }

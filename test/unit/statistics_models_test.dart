@@ -157,7 +157,8 @@ void main() {
 
     test('the current streak still counts while today has no entry yet', () {
       expect(StreakCalculator.compute([20261208, 20261209, 20261210], today: 20261211).current, 3);
-      expect(StreakCalculator.compute([20261208, 20261209], today: 20261211).current, 0);
+      expect(StreakCalculator.compute([20261207, 20261208], today: 20261211).current, 0);
+      expect(StreakCalculator.compute([20261208, 20261209], today: 20261211, freezesPerWeek: 0).current, 0);
     });
 
     test('the longest streak crosses month and year ends and ignores future days', () {
@@ -168,6 +169,66 @@ void main() {
       expect(streak.longest, 4);
       expect(streak.current, 1);
       expect(streak.lastTrackedDay, 20261211);
+    });
+  });
+
+  group('Streak freeze', () {
+    test('one missed day is covered by the weekly freeze', () {
+      final streak = StreakCalculator.compute([20261207, 20261208, 20261210, 20261211], today: 20261211);
+      expect(streak.current, 4);
+      expect(streak.longest, 4);
+      expect(streak.frozenDays, {20261209});
+      expect(streak.freezeAvailable, isFalse);
+      expect(streak.freezeUsedThisWeek, 20261209);
+      expect(streak.stateOf(20261209), StreakDayState.frozen);
+      expect(streak.stateOf(20261210), StreakDayState.done);
+    });
+
+    test('a second missed day in the same week breaks the streak', () {
+      final streak = StreakCalculator.compute([20261205, 20261207, 20261209, 20261210, 20261211], today: 20261211);
+      expect(streak.frozenDays, {20261206});
+      expect(streak.current, 3);
+      expect(streak.longest, 3);
+    });
+
+    test('each new week brings a new freeze', () {
+      final streak = StreakCalculator.compute(
+        [20261201, 20261203, 20261204, 20261205, 20261207, 20261208],
+        today: 20261208,
+      );
+      expect(streak.frozenDays, {20261202, 20261206});
+      expect(streak.current, 6);
+      expect(streak.freezeAvailable, isFalse);
+    });
+
+    test('two missed days in a row break the streak', () {
+      final streak = StreakCalculator.compute([20261205, 20261206, 20261209, 20261210], today: 20261210);
+      expect(streak.frozenDays, isEmpty);
+      expect(streak.current, 2);
+      expect(streak.longest, 2);
+      expect(streak.freezeAvailable, isTrue);
+    });
+
+    test('a missed yesterday keeps the streak alive while the freeze is unused', () {
+      final streak = StreakCalculator.compute([20261208, 20261209], today: 20261211);
+      expect(streak.current, 2);
+      expect(streak.atRisk, isTrue);
+      expect(streak.doneToday, isFalse);
+      expect(streak.frozenDays, {20261210});
+      expect(streak.stateOf(20261211), StreakDayState.pending);
+      expect(streak.lastDays(3), [20261209, 20261210, 20261211]);
+      final used = StreakCalculator.compute([20261206, 20261208, 20261209], today: 20261211);
+      expect(used.current, 0);
+    });
+
+    test('a logged today is not at risk and an empty history keeps the freeze', () {
+      final streak = StreakCalculator.compute([20261210, 20261211], today: 20261211);
+      expect(streak.atRisk, isFalse);
+      expect(streak.freezeAvailable, isTrue);
+      final empty = StreakCalculator.compute(const [], today: 20261211);
+      expect(empty.freezeAvailable, isTrue);
+      expect(empty.lastDays(7), hasLength(7));
+      expect(StreakSummary.none.lastDays(7), isEmpty);
     });
   });
 }

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../data/models/statistics.dart';
 import '../calendar_view.dart';
+import 'achievement_parts.dart';
 
 class CalendarLegend extends StatelessWidget {
   const CalendarLegend({super.key});
@@ -28,6 +29,15 @@ class CalendarLegend extends StatelessWidget {
               Flexible(child: Text(status.labelKey.tr, style: theme.textTheme.labelSmall)),
             ],
           ),
+        Row(
+          key: const ValueKey('cal_legend_frozen'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.ac_unit, size: 10, color: AchievementStyle.ice),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(child: Text('streak_frozen_day'.tr, style: theme.textTheme.labelSmall)),
+          ],
+        ),
       ],
     );
   }

@@ -188,34 +188,125 @@ class TopFood {
   final NutrientTotal calories;
 }
 
+enum StreakDayState { done, frozen, pending, missed }
+
 class StreakSummary {
-  const StreakSummary({required this.current, required this.longest, this.lastTrackedDay});
+  const StreakSummary({
+    required this.current,
+    required this.longest,
+    this.lastTrackedDay,
+    this.today,
+    this.trackedDays = const {},
+    this.frozenDays = const {},
+    this.freezeAvailable = false,
+    this.runLengths = const {},
+  });
 
   static const StreakSummary none = StreakSummary(current: 0, longest: 0);
 
   final int current;
   final int longest;
   final int? lastTrackedDay;
+  final int? today;
+  final Set<int> trackedDays;
+  final Set<int> frozenDays;
+  final bool freezeAvailable;
+  final Map<int, int> runLengths;
+
+  int? firstDayReaching(int length) {
+    int? first;
+    for (final entry in runLengths.entries) {
+      if (entry.value >= length && (first == null || entry.key < first)) first = entry.key;
+    }
+    return first;
+  }
+
+  bool get doneToday => today != null && trackedDays.contains(today);
+
+  bool get atRisk => current > 0 && !doneToday;
+
+  int? get freezeUsedThisWeek {
+    final day = today;
+    if (day == null) return null;
+    final week = StreakCalculator.weekOf(day);
+    final used = frozenDays.where(week.contains).toList()..sort();
+    return used.isEmpty ? null : used.last;
+  }
+
+  StreakDayState stateOf(int dayKey) {
+    if (trackedDays.contains(dayKey)) return StreakDayState.done;
+    if (frozenDays.contains(dayKey)) return StreakDayState.frozen;
+    if (dayKey == today) return StreakDayState.pending;
+    return StreakDayState.missed;
+  }
+
+  List<int> lastDays(int count) {
+    final day = today;
+    if (day == null) return const [];
+    return [for (var index = count - 1; index >= 0; index--) DayKey.addDays(day, -index)];
+  }
 }
 
 abstract final class StreakCalculator {
-  static StreakSummary compute(Iterable<int> trackedDays, {required int today}) {
+  static const int defaultFreezesPerWeek = 1;
+  static const int weekStart = DateTime.saturday;
+
+  static DayRange weekOf(int dayKey) => DayRange.thisWeek(now: DayKey.toDate(dayKey), firstWeekday: weekStart);
+
+  static StreakSummary compute(
+    Iterable<int> trackedDays, {
+    required int today,
+    int freezesPerWeek = defaultFreezesPerWeek,
+  }) {
     final days = trackedDays.where((day) => day <= today).toSet().toList()..sort();
-    if (days.isEmpty) return StreakSummary.none;
-    var longest = 1;
-    var run = 1;
-    for (var index = 1; index < days.length; index++) {
-      run = DayKey.addDays(days[index - 1], 1) == days[index] ? run + 1 : 1;
+    if (days.isEmpty) return StreakSummary(current: 0, longest: 0, today: today, freezeAvailable: freezesPerWeek > 0);
+    final used = <int, int>{};
+    final frozen = <int>{};
+    bool freeze(int dayKey) {
+      final week = weekOf(dayKey).startDayKey;
+      final count = used[week] ?? 0;
+      if (count >= freezesPerWeek) return false;
+      used[week] = count + 1;
+      frozen.add(dayKey);
+      return true;
+    }
+
+    final runs = <int, int>{};
+    var longest = 0;
+    var run = 0;
+    int? previous;
+    for (final day in days) {
+      if (previous != null && DayKey.addDays(previous, 1) == day) {
+        run++;
+      } else if (previous != null && DayKey.addDays(previous, 2) == day && freeze(DayKey.addDays(previous, 1))) {
+        run++;
+      } else {
+        run = 1;
+      }
+      runs[day] = run;
       if (run > longest) longest = run;
+      previous = day;
     }
     final tracked = days.toSet();
     final yesterday = DayKey.addDays(today, -1);
-    var cursor = tracked.contains(today) ? today : (tracked.contains(yesterday) ? yesterday : null);
+    final beforeYesterday = DayKey.addDays(today, -2);
     var current = 0;
-    while (cursor != null && tracked.contains(cursor)) {
-      current++;
-      cursor = DayKey.addDays(cursor, -1);
+    if (tracked.contains(today)) {
+      current = runs[today]!;
+    } else if (tracked.contains(yesterday)) {
+      current = runs[yesterday]!;
+    } else if (tracked.contains(beforeYesterday) && freeze(yesterday)) {
+      current = runs[beforeYesterday]!;
     }
-    return StreakSummary(current: current, longest: longest, lastTrackedDay: days.last);
+    return StreakSummary(
+      current: current,
+      longest: longest,
+      lastTrackedDay: days.last,
+      today: today,
+      trackedDays: tracked,
+      frozenDays: frozen,
+      freezeAvailable: (used[weekOf(today).startDayKey] ?? 0) < freezesPerWeek,
+      runLengths: runs,
+    );
   }
 }

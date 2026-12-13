@@ -15,6 +15,7 @@ class StreakCard extends StatelessWidget {
         if (controller.isLoading || controller.errorKey != null) return const SizedBox.shrink();
         return StreakPanel(
           streak: controller.streak,
+          compact: true,
           trailing: TextButton(
             key: const ValueKey('stats_streak_calendar'),
             onPressed: controller.openCalendar,

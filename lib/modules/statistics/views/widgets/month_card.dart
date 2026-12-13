@@ -81,6 +81,7 @@ class MonthCard extends StatelessWidget {
                                   dayKey: day,
                                   status: controller.statusFor(day),
                                   isToday: day == today,
+                                  isFrozen: controller.streak.frozenDays.contains(day),
                                   isSelected: day == controller.selectedDay,
                                   onTap: () => controller.select(day),
                                 ),

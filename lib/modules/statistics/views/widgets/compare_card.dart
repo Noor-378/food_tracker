@@ -9,7 +9,6 @@ import '../../../../data/models/nutrients.dart';
 import '../../statistics_controller.dart';
 import '../statistics_view.dart';
 import 'statistics_gap.dart';
-import 'statistics_note.dart';
 
 class CompareCard extends StatelessWidget {
   const CompareCard({super.key});
@@ -68,7 +67,6 @@ class CompareCard extends StatelessWidget {
                     StatisticsView.signed(comparison.delta(key), key),
                     key.name,
                   ),
-                StatisticsNote(text: 'stats_compare_note'.tr),
               ],
             ),
           ),

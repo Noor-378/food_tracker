@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../app/core/utils/app_formatters.dart';
 import '../../../../data/models/statistics.dart';
 import '../calendar_view.dart';
+import 'achievement_parts.dart';
 
 class DayCell extends StatelessWidget {
   const DayCell({super.key, 
@@ -12,6 +13,7 @@ class DayCell extends StatelessWidget {
     required this.isToday,
     required this.isSelected,
     required this.onTap,
+    this.isFrozen = false,
   });
 
   final int dayKey;
@@ -19,6 +21,7 @@ class DayCell extends StatelessWidget {
   final bool isToday;
   final bool isSelected;
   final VoidCallback onTap;
+  final bool isFrozen;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +29,7 @@ class DayCell extends StatelessWidget {
     final scheme = theme.colorScheme;
     final dot = CalendarView.statusColor(context, status);
     return Semantics(
-      label: '${AppFormatters.dayKey(dayKey)}, ${status.labelKey.tr}',
+      label: '${AppFormatters.dayKey(dayKey)}, ${status.labelKey.tr}${isFrozen ? ', ${'streak_frozen_day'.tr}' : ''}',
       selected: isSelected,
       button: true,
       excludeSemantics: true,
@@ -58,9 +61,10 @@ class DayCell extends StatelessWidget {
                 const SizedBox(height: 3),
                 Container(
                   key: ValueKey('cal_dot_${dayKey}_${status.name}'),
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                  width: isFrozen ? 10 : 6,
+                  height: isFrozen ? 10 : 6,
+                  decoration: isFrozen ? null : BoxDecoration(color: dot, shape: BoxShape.circle),
+                  child: isFrozen ? const Icon(Icons.ac_unit, size: 10, color: AchievementStyle.ice) : null,
                 ),
               ],
             ),

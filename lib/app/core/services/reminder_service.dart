@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../data/local/data_change_notifier.dart';
 import '../../../data/models/reminder.dart';
+import '../../../data/models/streak_reminder.dart';
 import '../../../data/repositories/reminder_repository.dart';
 import '../constants/app_enums.dart';
 import 'app_logger.dart';
@@ -123,7 +124,7 @@ class ReminderService extends GetxService with WidgetsBindingObserver {
       final plan = ReminderSchedule.plan(await _reminders.enabled(), _clock());
       final wanted = {for (final notification in plan.notifications) notification.id};
       final pending = await _scheduler.pendingIds();
-      for (final id in pending.difference(wanted)) {
+      for (final id in pending.difference(wanted).where((id) => !StreakReminderPlanner.isStreakId(id))) {
         await _scheduler.cancel(id);
         _scheduled.remove(id);
       }

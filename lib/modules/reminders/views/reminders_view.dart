@@ -4,8 +4,10 @@ import 'package:get/get.dart';
 import '../../../app/core/constants/app_enums.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../reminders_controller.dart';
+import '../streak_reminder_controller.dart';
 import 'widgets/permission_card.dart';
 import 'widgets/reminder_list.dart';
+import 'widgets/streak_reminder_card.dart';
 
 class RemindersView extends StatelessWidget {
   const RemindersView({super.key});
@@ -22,6 +24,7 @@ class RemindersView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<RemindersController>();
+    Get.find<StreakReminderController>();
     return Scaffold(
       appBar: AppBar(title: Text('reminders_title'.tr)),
       floatingActionButton: FloatingActionButton.extended(
@@ -36,6 +39,9 @@ class RemindersView extends StatelessWidget {
         children: const [
           PermissionCard(),
           ReminderList(),
+          SizedBox(height: AppSpacing.lg),
+          Divider(height: 1),
+          StreakReminderCard(),
         ],
       ),
     );

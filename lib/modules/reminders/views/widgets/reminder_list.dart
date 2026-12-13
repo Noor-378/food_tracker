@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/core/widgets/state_views.dart';
-import '../../../../app/theme/app_spacing.dart';
 import '../../reminders_controller.dart';
 import 'reminder_tile.dart';
 
@@ -25,7 +24,6 @@ class ReminderList extends StatelessWidget {
             message: 'reminders_empty_message'.tr,
           );
         }
-        final theme = Theme.of(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -38,8 +36,6 @@ class ReminderList extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Text('reminders_note'.tr, style: theme.textTheme.bodySmall),
           ],
         );
       },

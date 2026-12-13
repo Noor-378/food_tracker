@@ -49,8 +49,10 @@ class FoodFormController extends GetxController {
   final TextEditingController titleController = TextEditingController();
   final TextEditingController descriptionController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
-  final TextEditingController portionDescriptionController = TextEditingController();
-  final TextEditingController referenceAmountController = TextEditingController();
+  final TextEditingController portionDescriptionController =
+      TextEditingController();
+  final TextEditingController referenceAmountController =
+      TextEditingController();
   final TextEditingController servingSizeController = TextEditingController();
   final TextEditingController quantityController = TextEditingController();
   final Map<NutrientKey, TextEditingController> nutrientControllers = {
@@ -59,9 +61,12 @@ class FoodFormController extends GetxController {
   final Map<NutrientKey, FocusNode> nutrientFocusNodes = {
     for (final key in NutrientKey.values) key: FocusNode(),
   };
-  final TextEditingController ingredientNameController = TextEditingController();
-  final TextEditingController ingredientQuantityController = TextEditingController();
-  final TextEditingController ingredientUnitController = TextEditingController();
+  final TextEditingController ingredientNameController =
+      TextEditingController();
+  final TextEditingController ingredientQuantityController =
+      TextEditingController();
+  final TextEditingController ingredientUnitController =
+      TextEditingController();
 
   bool isLoading = true;
   bool isSaving = false;
@@ -92,21 +97,24 @@ class FoodFormController extends GetxController {
   bool get isFirstStep => step == FoodFormStep.values.first;
 
   NutritionReference get currentReference => NutritionReference(
-        amount: Validators.parseNumber(referenceAmountController.text),
-        unit: referenceUnit,
-        servingSize: Validators.parseNumber(servingSizeController.text),
-      );
+    amount: Validators.parseNumber(referenceAmountController.text),
+    unit: referenceUnit,
+    servingSize: Validators.parseNumber(servingSizeController.text),
+  );
 
   Nutrients get currentPerReference => Nutrients.fromMap({
-        for (final entry in nutrientControllers.entries) entry.key: Validators.parseNumber(entry.value.text),
-      });
+    for (final entry in nutrientControllers.entries)
+      entry.key: Validators.parseNumber(entry.value.text),
+  });
 
-  double? get currentQuantity => Validators.parseNumber(quantityController.text);
+  double? get currentQuantity =>
+      Validators.parseNumber(quantityController.text);
 
   NutritionUnit? get effectiveConsumedUnit =>
       currentQuantity == null ? null : (consumedUnit ?? referenceUnit);
 
-  List<NutritionUnit> get availableConsumedUnits => NutritionCalculator.compatibleUnits(currentReference);
+  List<NutritionUnit> get availableConsumedUnits =>
+      NutritionCalculator.compatibleUnits(currentReference);
 
   @override
   void onInit() {
@@ -151,7 +159,8 @@ class FoodFormController extends GetxController {
         }
       } else if (args.templateId != null) {
         final template = await _templates.getById(args.templateId!);
-        if (template == null) throw StateError('Template ${args.templateId} not found');
+        if (template == null)
+          throw StateError('Template ${args.templateId} not found');
         if (args.isEntry) {
           _sourceTemplateId = template.id;
         } else {
@@ -159,12 +168,18 @@ class FoodFormController extends GetxController {
         }
         _fillFromTemplate(template);
       }
-      if (categoryId != null && categories.every((category) => category.id != categoryId)) {
+      if (categoryId != null &&
+          categories.every((category) => category.id != categoryId)) {
         categoryId = null;
       }
       _recalculatePreview(notify: false);
     } catch (error, stackTrace) {
-      AppLogger.error(source: 'FoodFormController', function: 'load', error: error, stackTrace: stackTrace);
+      AppLogger.error(
+        source: 'FoodFormController',
+        function: 'load',
+        error: error,
+        stackTrace: stackTrace,
+      );
       loadErrorKey = 'error_load_food';
     } finally {
       isLoading = false;
@@ -183,7 +198,9 @@ class FoodFormController extends GetxController {
     if (keepDate) consumedAt = entry.consumedAt;
     _fillReference(entry.reference, entry.perReference);
     quantityController.text = _formatInput(entry.consumedQuantity);
-    consumedUnit = entry.consumedUnit == entry.reference.unit ? null : entry.consumedUnit;
+    consumedUnit = entry.consumedUnit == entry.reference.unit
+        ? null
+        : entry.consumedUnit;
   }
 
   void _fillFromTemplate(FoodTemplate template) {
@@ -196,7 +213,9 @@ class FoodFormController extends GetxController {
     mealType = args.mealType ?? template.mealType;
     _fillReference(template.reference, template.perReference);
     quantityController.text = _formatInput(template.defaultQuantity);
-    consumedUnit = template.defaultUnit == template.reference.unit ? null : template.defaultUnit;
+    consumedUnit = template.defaultUnit == template.reference.unit
+        ? null
+        : template.defaultUnit;
     isFavorite = template.isFavorite;
     ingredients = List.of(template.ingredients);
   }
@@ -212,15 +231,23 @@ class FoodFormController extends GetxController {
 
   String _formatInput(double? value) {
     if (value == null) return '';
-    return value == value.roundToDouble() ? value.toInt().toString() : value.toString();
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
   }
 
   void _recalculatePreview({bool notify = true}) {
     final reference = currentReference;
     final quantity = currentQuantity;
     final unit = effectiveConsumedUnit;
-    previewUnitValid = NutritionCalculator.isUnitCompatible(reference, unit) &&
-        NutritionCalculator.portionFactor(reference: reference, quantity: quantity, unit: unit) != null;
+    previewUnitValid =
+        NutritionCalculator.isUnitCompatible(reference, unit) &&
+        NutritionCalculator.portionFactor(
+              reference: reference,
+              quantity: quantity,
+              unit: unit,
+            ) !=
+            null;
     previewTotals = NutritionCalculator.consumedTotals(
       reference: reference,
       perReference: currentPerReference,
@@ -241,22 +268,26 @@ class FoodFormController extends GetxController {
 
   String? validateConsumedUnit() {
     final unit = effectiveConsumedUnit;
-    if (!NutritionCalculator.isUnitCompatible(currentReference, unit)) return errorUnitIncompatible;
+    if (!NutritionCalculator.isUnitCompatible(currentReference, unit))
+      return errorUnitIncompatible;
     return null;
   }
 
   bool isStepValid(FoodFormStep target) => switch (target) {
-        FoodFormStep.basic =>
-          validateTitle(titleController.text) == null && validateOptionalText(descriptionController.text) == null,
-        FoodFormStep.nutrition =>
-          NutrientKey.values.every((key) => validateNutrient(key, nutrientControllers[key]!.text) == null),
-        FoodFormStep.portion => validatePositive(referenceAmountController.text) == null &&
-            validatePositive(servingSizeController.text) == null &&
-            validatePositive(quantityController.text) == null &&
-            validateOptionalText(portionDescriptionController.text) == null &&
-            validateConsumedUnit() == null,
-        FoodFormStep.details => validateOptionalText(notesController.text) == null,
-      };
+    FoodFormStep.basic =>
+      validateTitle(titleController.text) == null &&
+          validateOptionalText(descriptionController.text) == null,
+    FoodFormStep.nutrition => NutrientKey.values.every(
+      (key) => validateNutrient(key, nutrientControllers[key]!.text) == null,
+    ),
+    FoodFormStep.portion =>
+      validatePositive(referenceAmountController.text) == null &&
+          validatePositive(servingSizeController.text) == null &&
+          validatePositive(quantityController.text) == null &&
+          validateOptionalText(portionDescriptionController.text) == null &&
+          validateConsumedUnit() == null,
+    FoodFormStep.details => validateOptionalText(notesController.text) == null,
+  };
 
   void goToStep(FoodFormStep target) {
     if (target == step) return;
@@ -267,19 +298,19 @@ class FoodFormController extends GetxController {
   }
 
   bool next() {
+    if (!isLastStep) goToStep(FoodFormStep.values[step.index + 1]);
+
     if (!isStepValid(step)) {
       showErrors = true;
       update([stepId]);
       return false;
     }
-    if (!isLastStep) goToStep(FoodFormStep.values[step.index + 1]);
     return true;
   }
 
   void back() {
     if (!isFirstStep) goToStep(FoodFormStep.values[step.index - 1]);
   }
-
 
   NutrientKey? nextNutrient(NutrientKey key) {
     final index = NutrientKey.values.indexOf(key) + 1;
@@ -297,18 +328,32 @@ class FoodFormController extends GetxController {
   }
 
   void setDate(DateTime date) {
-    consumedAt = DateTime(date.year, date.month, date.day, consumedAt.hour, consumedAt.minute);
+    consumedAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      consumedAt.hour,
+      consumedAt.minute,
+    );
     update([stepId]);
   }
 
   void setTime(TimeOfDay time) {
-    consumedAt = DateTime(consumedAt.year, consumedAt.month, consumedAt.day, time.hour, time.minute);
+    consumedAt = DateTime(
+      consumedAt.year,
+      consumedAt.month,
+      consumedAt.day,
+      time.hour,
+      time.minute,
+    );
     update([stepId]);
   }
 
   void setReferenceUnit(NutritionUnit? unit) {
     referenceUnit = unit;
-    if (consumedUnit == unit || (consumedUnit != null && !availableConsumedUnits.contains(consumedUnit))) {
+    if (consumedUnit == unit ||
+        (consumedUnit != null &&
+            !availableConsumedUnits.contains(consumedUnit))) {
       consumedUnit = null;
     }
     _recalculatePreview(notify: false);
@@ -333,7 +378,12 @@ class FoodFormController extends GetxController {
       imagePath = stored;
       update([imageId]);
     } catch (error, stackTrace) {
-      AppLogger.error(source: 'FoodFormController', function: 'pickImage', error: error, stackTrace: stackTrace);
+      AppLogger.error(
+        source: 'FoodFormController',
+        function: 'pickImage',
+        error: error,
+        stackTrace: stackTrace,
+      );
       AppFeedback.error('error_image'.tr);
     }
   }
@@ -346,7 +396,9 @@ class FoodFormController extends GetxController {
   String? addIngredient() {
     final nameError = Validators.requiredText(ingredientNameController.text);
     if (nameError != null) return nameError;
-    final quantityError = Validators.optionalPositive(ingredientQuantityController.text);
+    final quantityError = Validators.optionalPositive(
+      ingredientQuantityController.text,
+    );
     if (quantityError != null) return quantityError;
     final unit = ingredientUnitController.text.trim();
     ingredients = [
@@ -402,21 +454,21 @@ class FoodFormController extends GetxController {
   }
 
   FoodTemplate buildTemplate() => FoodTemplate(
-        id: _existingTemplate?.id,
-        title: titleController.text.trim(),
-        description: descriptionController.text,
-        imagePath: imagePath,
-        categoryId: categoryId,
-        mealType: mealType,
-        reference: currentReference,
-        perReference: currentPerReference,
-        defaultQuantity: currentQuantity,
-        defaultUnit: effectiveConsumedUnit,
-        portionDescription: portionDescriptionController.text,
-        isFavorite: isFavorite,
-        notes: notesController.text,
-        ingredients: ingredients,
-      );
+    id: _existingTemplate?.id,
+    title: titleController.text.trim(),
+    description: descriptionController.text,
+    imagePath: imagePath,
+    categoryId: categoryId,
+    mealType: mealType,
+    reference: currentReference,
+    perReference: currentPerReference,
+    defaultQuantity: currentQuantity,
+    defaultUnit: effectiveConsumedUnit,
+    portionDescription: portionDescriptionController.text,
+    isFavorite: isFavorite,
+    notes: notesController.text,
+    ingredients: ingredients,
+  );
 
   Future<bool> save() async {
     if (isSaving) return false;
@@ -444,7 +496,12 @@ class FoodFormController extends GetxController {
       AppFeedback.success('feedback_saved'.tr);
       return true;
     } catch (error, stackTrace) {
-      AppLogger.error(source: 'FoodFormController', function: 'save', error: error, stackTrace: stackTrace);
+      AppLogger.error(
+        source: 'FoodFormController',
+        function: 'save',
+        error: error,
+        stackTrace: stackTrace,
+      );
       AppFeedback.error('error_database'.tr);
       return false;
     } finally {

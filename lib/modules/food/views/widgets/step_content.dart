@@ -44,22 +44,29 @@ class _StepContentState extends State<StepContent> {
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             transitionBuilder: (widget, animation) {
-              if (widget.key != current) return FadeTransition(opacity: animation, child: widget);
+              if (widget.key != current) {
+                return FadeTransition(opacity: animation, child: widget);
+              }
               final side = controller.stepDirection * (isRtl ? -1.0 : 1.0);
               return FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
-                  position: Tween<Offset>(begin: Offset(0.25 * side, 0), end: Offset.zero)
-                      .chain(CurveTween(curve: Curves.easeOutCubic))
-                      .animate(animation),
+                  position:
+                      Tween<Offset>(
+                            begin: Offset(0.25 * side, 0),
+                            end: Offset.zero,
+                          )
+                          .chain(CurveTween(curve: Curves.easeOutCubic))
+                          .animate(animation),
                   child: widget,
                 ),
               );
             },
             child: Form(
               key: current,
-              autovalidateMode:
-                  controller.showErrors ? AutovalidateMode.always : AutovalidateMode.onUserInteraction,
+              autovalidateMode: controller.showErrors
+                  ? AutovalidateMode.always
+                  : AutovalidateMode.onUserInteraction,
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [child],
@@ -71,13 +78,20 @@ class _StepContentState extends State<StepContent> {
     );
   }
 
-  void _onPointerUp(FoodFormController controller, PointerUpEvent event, bool isRtl) {
+  void _onPointerUp(
+    FoodFormController controller,
+    PointerUpEvent event,
+    bool isRtl,
+  ) {
     final start = _start;
     final startTime = _startTime;
     _start = null;
     if (start == null || startTime == null) return;
     final delta = event.position - start;
-    if (delta.dx.abs() < _swipeDistance || delta.dx.abs() < delta.dy.abs() * 2) return;
+    if (delta.dx.abs() < _swipeDistance ||
+        delta.dx.abs() < delta.dy.abs() * 2) {
+      return;
+    }
     if (event.timeStamp - startTime > _swipeTime) return;
     final forward = isRtl ? delta.dx > 0 : delta.dx < 0;
     FocusManager.instance.primaryFocus?.unfocus();
